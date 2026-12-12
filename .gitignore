@@ -1,0 +1,51 @@
+# colcon 生成物
+/ros2_ws/build/
+/ros2_ws/install/
+/ros2_ws/log/
+
+# Python 开发与测试
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 本地环境、编辑器及系统临时文件
+.env
+.env.*
+!.env.example
+!.env.template
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+/.idea/workspace.xml
+/.vscode/*.local.json
+
+# 运行产生的数据和权重，保留模型描述、测试样本、实验配置
+/rosbag2_*/
+/ros2_ws/rosbag2_*/
+/*.bag
+/*.db3
+/*.mcap
+/ros2_ws/*.bag
+/ros2_ws/*.db3
+/ros2_ws/*.mcap
+/bags/
+/data/bags/
+/data/raw/
+/data/datasets/
+/data/runs/
+/experiments/**/results/
+/experiments/**/runs/
+**/checkpoints/
+*.safetensors
+*.pth
+*.pt
+*.ckpt

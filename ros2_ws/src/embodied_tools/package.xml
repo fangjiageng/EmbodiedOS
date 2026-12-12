@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>embodied_tools</name>
+  <version>0.1.0</version>
+  <description>Python tools for checking EmbodiedOS ROS 2 communication.</description>
+  <maintainer email="maintainer@example.org">EmbodiedOS</maintainer>
+  <license>All rights reserved</license>
+  <buildtool_depend>python3-setuptools</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>ros2run</test_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

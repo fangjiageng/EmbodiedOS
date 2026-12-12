@@ -1,0 +1,66 @@
+# EmbodiedOS 软件架构
+
+## 当前实现
+
+工作区只包含三个包。`embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只向 ament 索引注册包，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
+
+## 长期目录规划
+
+下图包含未来模块。只在开发任务需要时创建相应目录。
+
+```text
+EmbodiedOS/
+├── README.md             项目入口
+├── AGENTS.md             协作规范
+├── .gitignore            排除本地生成物
+├── .github/
+│   └── workflows/        CI 调用项目脚本
+├── docs/                 设计、开发与进度
+├── scripts/              项目级自动化
+├── ros2_ws/
+│   └── src/              仅放 ROS 2 软件包
+│       ├── embodied_description/
+│       ├── embodied_bringup/
+│       ├── embodied_simulation/
+│       ├── embodied_control/
+│       ├── embodied_interfaces/
+│       ├── embodied_core/
+│       ├── embodied_sensors/
+│       ├── embodied_tools/
+│       ├── embodied_localization/
+│       ├── embodied_navigation/
+│       ├── embodied_perception/
+│       ├── embodied_manipulation/
+│       ├── embodied_skills/
+│       ├── embodied_task/
+│       └── embodied_tests/
+├── intelligence/
+│   ├── agent/            任务推理与工具选择
+│   ├── policies/         学习策略与推理接口
+│   ├── models/           模型适配、加载与版本信息
+│   └── memory/           任务历史与可检索状态
+├── data/                 运行记录、数据集与采集结果
+├── experiments/          算法复现、配置与离线评估
+└── assets/               有来源记录的可复用静态资源
+```
+
+## 层次与依赖方向（规划）
+
+下表省略包名前缀 `embodied_`。上层通过明确接口调用下层，状态和观测沿相反方向返回。
+
+| 层 | 职责与边界 |
+| --- | --- |
+| 机器人基础设施 | `description` 描述连杆、关节及坐标关系。`interfaces` 管理标准类型无法表达的共享契约。`core` 提供通用运行节点。`bringup` 选择参数与启动组合，下层包不反向依赖启动配置。 |
+| 仿真与硬件抽象 | `simulation` 使用机器人描述和场景资源接入仿真。`sensors` 对接传感器驱动并输出统一时间戳、坐标系和观测。仿真与实机在启动时切换，上层复用相同消息与关节接口。 |
+| 控制 | `control` 管理控制器、关节状态和硬件适配，依赖模型中的关节定义，在控制层内隔离设备实现。 |
+| 感知与定位 | `perception` 将观测转为对象和场景信息。`localization` 使用观测、里程计及坐标变换估计位姿，后续可接入建图。 |
+| 导航与操作 | `navigation` 结合定位和地图规划移动。`manipulation` 根据模型、关节状态和场景规划操作。两者将执行请求交给控制层。 |
+| 技能与任务执行 | `skills` 把导航与操作封装成可取消、可反馈的动作。`task` 编排技能，处理超时、失败和重试，向决策层报告结果。 |
+| 具身智能与决策 | `intelligence/agent` 使用记忆、策略与模型提出目标。模型与策略保留独立的 Python 接口，决策通过任务接口提交，不直接驱动关节。 |
+| 横向工具与验证 | `tools` 观察和诊断 ROS 图。`tests` 组织跨包场景和回归，单元测试仍随包维护。业务包不依赖测试包。 |
+
+## 跨边界约定
+
+优先复用标准消息。连续状态走 Topic，短请求用 Service，需要反馈与取消的长任务用 Action。Task 07 再根据实际数据定义字段、单位、坐标系、错误语义和兼容策略。ROS 侧负责序列化并在边界转换为独立算法可以处理的数据结构，避免模型库成为所有 ROS 包的运行依赖。
+
+`experiments/` 可以读取 `data/`、调用独立算法并写出评估结果，机器人运行路径不导入实验脚本。大型数据、权重和运行记录保存在 Git 外，仓库保留获取说明、版本与小型测试样本。`assets/` 存放可共享的静态资源，包运行时所需文件必须通过包安装并从 share 目录定位。
