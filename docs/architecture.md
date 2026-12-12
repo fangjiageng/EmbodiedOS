@@ -2,7 +2,13 @@
 
 ## 当前实现
 
-工作区只包含三个包。`embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只向 ament 索引注册包，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
+工作区包含四个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
+
+`embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只向 ament 索引注册包，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
+
+### 模型的下游依赖（规划）
+
+Gazebo 将复用模型的质量、惯性和碰撞几何，接触与传感器插件留给仿真层。ros2_control 将按稳定的轮、臂和手指关节名对接。MoveIt2 可从 `arm_base_link` 到 `tool0` 建立运动链，Nav2 需要底盘轮廓和 `base_footprint`、`base_link` 的约定，感知模块依据相机光学系、雷达和 IMU 安装坐标解释观测。详细尺寸和坐标见[机器人建模指南](robot_description.md)。
 
 ## 长期目录规划
 

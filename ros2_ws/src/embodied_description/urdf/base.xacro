@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="drive_wheel" params="side sign">
+    <!-- 圆柱局部 +Z 旋到 +Y，关节坐标系本身保持与底盘平行。
+         两轮正角速度都沿 +Y，接地点相对轮心朝 -X 运动，车体前进为 +X。 -->
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${side}_wheel_link"/>
+      <origin xyz="${axle_x} ${sign*track/2} ${wheel_r-base_z}"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="8" velocity="16"/>
+    </joint>
+    <link name="${side}_wheel_link">
+      <xacro:cylinder_body m="0.5" r="${wheel_r}" h="${wheel_width}"
+                           color="rubber" rpy="${-pi/2} 0 0"/>
+      <!-- 轮毂穿过轮心并接到机身，外侧色标可观察轮子转动。 -->
+      <xacro:disc xyz="0 0 0" rpy="${-pi/2} 0 0" r="0.042"
+                  h="${track-base_width}" color="alloy"/>
+      <visual>
+        <origin xyz="0 ${sign*((track-base_width)/2+0.001)} 0.017"/>
+        <geometry><box size="0.012 0.002 0.034"/></geometry>
+        <material name="blue"/>
+      </visual>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="mobile_base">
+    <!-- 地面参考系无实体。base_link 在箱体中心，底面高度等于 clearance。 -->
+    <link name="base_footprint"/>
+    <joint name="base_footprint_joint" type="fixed">
+      <parent link="base_footprint"/><child link="base_link"/>
+      <origin xyz="0 0 ${base_z}"/>
+    </joint>
+    <link name="base_link">
+      <xacro:box_body m="10" x="${base_length}" y="${base_width}" z="${base_height}" color="slate"/>
+      <visual>
+        <origin xyz="0 0 ${base_height/2-0.018}"/>
+        <geometry><box size="${base_length+0.001} ${base_width+0.001} 0.008"/></geometry>
+        <material name="blue"/>
+      </visual>
+    </link>
+    <xacro:drive_wheel side="left" sign="1"/>
+    <xacro:drive_wheel side="right" sign="-1"/>
+
+    <!-- 固定球仅近似后支撑的几何形状，未建模自由滚动和接触摩擦。 -->
+    <joint name="caster_joint" type="fixed">
+      <parent link="base_link"/><child link="caster_link"/>
+      <origin xyz="-0.17 0 ${caster_r-base_z}"/>
+    </joint>
+    <link name="caster_link">
+      <visual>
+        <geometry><sphere radius="${caster_r}"/></geometry>
+        <material name="rubber"/>
+      </visual>
+      <collision><geometry><sphere radius="${caster_r}"/></geometry></collision>
+      <xacro:sphere_inertial m="0.12" r="${caster_r}"/>
+    </link>
+  </xacro:macro>
+</robot>

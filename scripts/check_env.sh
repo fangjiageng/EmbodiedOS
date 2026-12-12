@@ -71,17 +71,30 @@ else
     fail "缺少 $WS/src"
 fi
 
+# 软件包依赖可由后续 rosdep install 补齐，预检查不阻塞安装。
+for package in xacro urdf robot_state_publisher joint_state_publisher joint_state_publisher_gui rviz2; do
+    if ros2 pkg prefix "$package" >/dev/null 2>&1; then
+        echo "PASS [模型] $package"
+    else
+        echo "WARNING [模型] 缺少 $package，请执行 scripts/setup_env.sh --install"
+    fi
+done
+
+if command -v check_urdf >/dev/null; then
+    echo "PASS [模型] check_urdf"
+else
+    echo "WARNING [模型] 请通过 rosdep 安装 urdfdom"
+fi
+
 # 本阶段只记录可选组件，不要求安装图形或控制栈。
 if versions=$(gz sim --versions 2>/dev/null) && [[ -n "$versions" ]]; then
     echo "PASS [可选] Gazebo Sim $versions"
 else
     echo "WARNING [可选] 未检测到 Gazebo Sim"
 fi
-for package in rviz2 ros2_control; do
-    if ros2 pkg prefix "$package" >/dev/null 2>&1; then
-        echo "PASS [可选] $package"
-    else
-        echo "WARNING [可选] 未检测到 $package"
-    fi
-done
+if ros2 pkg prefix ros2_control >/dev/null 2>&1; then
+    echo "PASS [可选] ros2_control"
+else
+    echo "WARNING [可选] 未检测到 ros2_control"
+fi
 exit "$failed"

@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="finger" params="side sign">
+    <joint name="${side}_finger_joint" type="prismatic">
+      <parent link="gripper_link"/><child link="${side}_finger_link"/>
+      <!-- 闭合时两中心各偏半个指宽，内侧面恰好在 y=0 相遇。 -->
+      <origin xyz="${palm_length} ${sign*finger_width/2} 0"/>
+      <axis xyz="0 ${sign} 0"/>
+      <limit lower="0" upper="${opening/2}" velocity="0.08" effort="25"/>
+      <!-- 两个局部轴方向相反，相同的正位移让左右手指向两侧张开。 -->
+      <xacro:if value="${sign == -1}">
+        <mimic joint="left_finger_joint" multiplier="1" offset="0"/>
+      </xacro:if>
+    </joint>
+    <link name="${side}_finger_link">
+      <xacro:box_body m="0.06" x="${finger_length}" y="${finger_width}" z="0.026"
+                      xyz="${finger_length/2} 0 0" color="alloy"/>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="parallel_gripper" params="parent">
+    <joint name="gripper_mount_joint" type="fixed">
+      <parent link="${parent}"/><child link="gripper_link"/>
+    </joint>
+    <link name="gripper_link">
+      <xacro:box_body m="0.28" x="${palm_length}" y="${opening+2*finger_width+0.006}"
+                      z="0.045" xyz="${palm_length/2} 0 0" color="slate"/>
+    </link>
+    <xacro:finger side="left" sign="1"/>
+    <xacro:finger side="right" sign="-1"/>
+    <!-- 指长中点处的夹持中心与掌体固连，开合不会改变这个参考点。 -->
+    <link name="grasp_frame"/>
+    <joint name="grasp_frame_joint" type="fixed">
+      <parent link="gripper_link"/><child link="grasp_frame"/>
+      <origin xyz="${palm_length+finger_length/2} 0 0"/>
+    </joint>
+  </xacro:macro>
+</robot>

@@ -14,7 +14,11 @@ sudo rosdep init
 rosdep update
 ```
 
-`scripts/setup_env.sh` 默认执行只读检查，用 rosdep 从三个包的 `package.xml` 解析依赖，并忽略源码树中已有的包。明确执行 `scripts/setup_env.sh --install` 才会运行 `rosdep install -y`，可能请求管理员权限。不要用 sudo 构建工作区。
+`scripts/setup_env.sh` 默认执行只读检查，用 rosdep 从各包的 `package.xml` 解析依赖，并忽略源码树中已有的包。明确执行 `scripts/setup_env.sh --install` 才会运行 `rosdep install -y`，可能请求管理员权限。不要用 sudo 构建工作区。
+
+模型展示还需 Xacro、robot_state_publisher、joint_state_publisher、joint_state_publisher_gui 和 RViz2。`check_urdf` 由 Jazzy 的 urdfdom 提供。依赖已在新包清单声明，缺少时使用 `scripts/setup_env.sh --install`。WSL2 图形展示需要 WSLg，无图形测试可直接运行 `scripts/test.sh`。
+
+没有管理员权限时，可将缺失的 Jazzy 依赖从相应上游发行标签用 colcon 普通安装到仓库根目录 `.ros-deps/`，该目录由 Git 忽略。脚本在系统 Jazzy 之后、项目 Overlay 之前加载其中的 `local_setup.bash`。本机使用 Xacro 2.1.1 和两个关节状态发布器 2.4.3。正常系统安装不需要这个目录。更换依赖来源后重新构建并在新终端加载环境。
 
 ## 工作区、包和环境
 
@@ -41,6 +45,7 @@ Workspace 是用一套工具构建和加载若干包的目录。Package 是带�
 | --- | --- | --- |
 | [embodied_core](../ros2_ws/src/embodied_core/CMakeLists.txt) | ament_cmake | CMake 查找依赖、指定 C++17、生成目标并安装到 `lib/embodied_core`。`BUILD_TESTING` 控制 GoogleTest 注册。`ament_package()` 注册包。 |
 | [embodied_tools](../ros2_ws/src/embodied_tools/setup.py) | ament_python | setuptools 安装模块、清单和 `resource/embodied_tools`。这个零字节文件是 ament 索引标记，删除后会影响包发现。`console_scripts` 生成调用 `main` 的命令，`setup.cfg` 指定其安装目录。 |
+| [embodied_description](../ros2_ws/src/embodied_description/CMakeLists.txt) | ament_cmake | 安装 urdf、launch、rviz 资源，注册模型和无图形启动测试。详见[建模指南](robot_description.md)。 |
 | [embodied_interfaces](../ros2_ws/src/embodied_interfaces/CMakeLists.txt) | ament_cmake | 只注册包，无自定义消息和生成步骤。Task 07 再按实际需要引入 rosidl。 |
 
 ## 跟踪一条消息
@@ -55,7 +60,7 @@ Workspace 是用一套工具构建和加载若干包的目录。Package 是带�
 
 ## 测试和调试
 
-从仓库根目录执行 `scripts/build.sh` 和 `scripts/test.sh`。后者检查构建结果、Bash 语法并运行 `colcon test --return-code-on-test-failure`、`colcon test-result --verbose`。GoogleTest 验证频率转换和边界，pytest 验证中途加入时的本地计数。接口包当前没有业务测试。
+从仓库根目录执行 `scripts/build.sh` 和 `scripts/test.sh`。后者检查构建结果、Bash 语法并运行 `colcon test --return-code-on-test-failure`、`colcon test-result --verbose`。GoogleTest 验证频率转换和边界，pytest 验证中途加入时的本地计数。接口包当前没有业务测试。模型包用 ament_cmake_pytest 注册检查，从安装空间加载 Xacro，在无图形模式下验证真实 JointState 和内部 TF。
 
 [跨包测试](../scripts/test_heartbeat.py) 启动实际安装的 C++ 程序并运行继承生产回调的 Python 节点。测试仅在本机发现对端，重映射至独立话题，每组最多等 15 秒接收 5 条递增消息。用单调时钟测量 4 个间隔，允许 20% 调度偏差，覆盖默认 1 Hz 和参数 4 Hz。另检查零值和负值的退出码和报错。退出时发送 SIGINT、等待回收，超时强制结束。手工示例另测默认话题和两个命令行入口。
 

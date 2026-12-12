@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- 各实体以均匀实心体近似。惯量均在质心主轴系计算，单位 kg·m²。
+       Visual 和 Collision 使用同一主体尺寸，纯装饰件不重复计入质量。 -->
+  <xacro:macro name="box_inertial" params="m x y z xyz">
+    <!-- 长方体绕任一主轴的惯量为质量乘另外两边平方和再除以 12。 -->
+    <inertial>
+      <origin xyz="${xyz}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(y*y+z*z)/12}" iyy="${m*(x*x+z*z)/12}"
+               izz="${m*(x*x+y*y)/12}" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertial" params="m r h xyz rpy">
+    <!-- 实心圆柱的轴向惯量为 mr²/2，横向为 m(3r²+h²)/12。
+         矩阵仍在局部 Z 轴系下表示，惯性原点和圆柱一起旋转。 -->
+    <xacro:property name="transverse" value="${m*(3*r*r+h*h)/12}"/>
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${transverse}" iyy="${transverse}" izz="${m*r*r/2}"
+               ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="sphere_inertial" params="m r">
+    <!-- 均匀实心球绕任意过球心的轴均为 2mr²/5。 -->
+    <xacro:property name="moment" value="${2*m*r*r/5}"/>
+    <inertial>
+      <origin xyz="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia ixx="${moment}" iyy="${moment}" izz="${moment}" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- xyz 是相对 Link 原点的几何中心。碰撞体只覆盖主体，便于独立简化。 -->
+  <xacro:macro name="box_body" params="m x y z color xyz:='0 0 0'">
+    <visual>
+      <origin xyz="${xyz}"/>
+      <geometry><box size="${x} ${y} ${z}"/></geometry>
+      <material name="${color}"/>
+    </visual>
+    <collision>
+      <origin xyz="${xyz}"/>
+      <geometry><box size="${x} ${y} ${z}"/></geometry>
+    </collision>
+    <xacro:box_inertial m="${m}" x="${x}" y="${y}" z="${z}" xyz="${xyz}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_body" params="m r h color xyz:='0 0 0' rpy:='0 0 0'">
+    <visual>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry><cylinder radius="${r}" length="${h}"/></geometry>
+      <material name="${color}"/>
+    </visual>
+    <collision>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry><cylinder radius="${r}" length="${h}"/></geometry>
+    </collision>
+    <xacro:cylinder_inertial m="${m}" r="${r}" h="${h}" xyz="${xyz}" rpy="${rpy}"/>
+  </xacro:macro>
+</robot>

@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<robot name="embodied_bot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="inertials.xacro"/>
+  <xacro:include filename="materials.xacro"/>
+  <xacro:include filename="base.xacro"/>
+  <xacro:include filename="arm.xacro"/>
+  <xacro:include filename="gripper.xacro"/>
+  <xacro:include filename="sensors.xacro"/>
+
+  <!-- 跨部件共享的装配尺寸，单位 m。两轮内侧间距应大于箱宽。 -->
+  <xacro:property name="base_length" value="0.45"/>
+  <xacro:property name="base_width" value="0.35"/>
+  <xacro:property name="base_height" value="0.15"/>
+  <xacro:property name="caster_r" value="0.03"/>
+  <xacro:property name="clearance" value="${2*caster_r}"/>
+  <xacro:property name="base_z" value="${clearance+base_height/2}"/>
+  <xacro:property name="wheel_r" value="0.075"/>
+  <xacro:property name="wheel_width" value="0.035"/>
+  <xacro:property name="track" value="0.40"/>
+  <xacro:property name="axle_x" value="0.07"/>
+
+  <!-- 相邻关节之间的长度与夹爪净开口。 -->
+  <xacro:property name="pedestal" value="0.05"/>
+  <xacro:property name="shoulder" value="0.10"/>
+  <xacro:property name="upper_arm" value="0.20"/>
+  <xacro:property name="forearm" value="0.15"/>
+  <xacro:property name="wrist_roll" value="0.075"/>
+  <xacro:property name="wrist_pitch" value="0.05"/>
+  <xacro:property name="flange" value="0.035"/>
+  <xacro:property name="palm_length" value="0.04"/>
+  <xacro:property name="finger_length" value="0.075"/>
+  <xacro:property name="finger_width" value="0.012"/>
+  <xacro:property name="opening" value="0.08"/>
+
+  <xacro:mobile_base/>
+  <xacro:manipulator parent="base_link" xyz="-0.06 0 ${base_height/2}"/>
+  <xacro:parallel_gripper parent="tool0"/>
+  <xacro:sensors parent="base_link"/>
+</robot>

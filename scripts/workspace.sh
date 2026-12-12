@@ -6,7 +6,7 @@ PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 readonly WS="$PROJECT_ROOT/ros2_ws"
 JAZZY_SETUP=/opt/ros/jazzy/setup.bash
 # shellcheck disable=SC2034
-readonly PACKAGES=(embodied_core embodied_interfaces embodied_tools)
+readonly PACKAGES=(embodied_core embodied_description embodied_interfaces embodied_tools)
 
 load_setup() {
     # Jazzy 和 colcon 的环境钩子会读取未定义变量，仅在加载期间关闭 nounset。
@@ -32,6 +32,10 @@ load_jazzy() {
     unset VIRTUAL_ENV CONDA_PREFIX PYTHONHOME
     export PATH="/usr/bin:$PATH"
     load_setup "$JAZZY_SETUP" || return 1
+    # 无管理员权限时，可在仓库本地使用 colcon 安装的 Jazzy 依赖。
+    if [[ -f "$PROJECT_ROOT/.ros-deps/local_setup.bash" ]]; then
+        load_setup "$PROJECT_ROOT/.ros-deps/local_setup.bash" || return 1
+    fi
     if [[ "${ROS_DISTRO:-}" != jazzy ]] || ! command -v ros2 >/dev/null; then
         echo "FAIL 无法加载 ROS 2 Jazzy CLI。" >&2
         return 1

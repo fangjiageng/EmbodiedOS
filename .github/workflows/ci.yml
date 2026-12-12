@@ -5,7 +5,7 @@ permissions:
   contents: read
 
 jobs:
-  task01:
+  workspace:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -22,5 +22,5 @@ jobs:
           scripts/setup_env.sh --install
       - name: Build workspace
         run: scripts/build.sh
-      - name: Run package and communication tests
+      - name: Run package, headless display and communication tests
         run: scripts/test.sh

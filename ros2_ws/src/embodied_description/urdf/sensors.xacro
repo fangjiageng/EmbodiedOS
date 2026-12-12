@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="sensors" params="parent">
+    <!-- 相机紧贴底盘前壁，朝 +X。两个窗口仅用于标识外观。 -->
+    <xacro:property name="camera_depth" value="0.03"/>
+    <joint name="camera_joint" type="fixed">
+      <parent link="${parent}"/><child link="camera_link"/>
+      <origin xyz="${(base_length+camera_depth)/2} 0 0.026"/>
+    </joint>
+    <link name="camera_link">
+      <xacro:box_body m="0.14" x="${camera_depth}" y="0.116" z="0.04" color="navy"/>
+      <xacro:disc xyz="${camera_depth/2} 0.035 0" rpy="0 ${pi/2} 0" r="0.011" h="0.003" color="cyan"/>
+      <xacro:disc xyz="${camera_depth/2} -0.035 0" rpy="0 ${pi/2} 0" r="0.011" h="0.003" color="cyan"/>
+    </link>
+    <!-- REP-103 光学系的 X、Y、Z 分别指向机身的 -Y、-Z、+X。 -->
+    <joint name="camera_optical_joint" type="fixed">
+      <parent link="camera_link"/><child link="camera_optical_frame"/>
+      <origin xyz="${camera_depth/2} 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+    <link name="camera_optical_frame"/>
+
+    <!-- 雷达放在前甲板，与后置机械臂底座分离，扫描平面平行地面。 -->
+    <xacro:property name="lidar_height" value="0.08"/>
+    <joint name="lidar_joint" type="fixed">
+      <parent link="${parent}"/><child link="lidar_link"/>
+      <origin xyz="0.162 0 ${(base_height+lidar_height)/2}"/>
+    </joint>
+    <link name="lidar_link">
+      <xacro:cylinder_body m="0.24" r="0.047" h="${lidar_height}" color="slate"/>
+      <xacro:disc xyz="0 0 0.012" rpy="0 0 0" r="0.048" h="0.024" color="rubber"/>
+      <xacro:disc xyz="0 0 0.026" rpy="0 0 0" r="0.048" h="0.004" color="cyan"/>
+    </link>
+
+    <!-- IMU 仅标定底盘中心的安装坐标，质量已包含在箱体中，轴向与底盘一致。 -->
+    <joint name="imu_joint" type="fixed">
+      <parent link="${parent}"/><child link="imu_link"/>
+    </joint>
+    <link name="imu_link"/>
+  </xacro:macro>
+</robot>

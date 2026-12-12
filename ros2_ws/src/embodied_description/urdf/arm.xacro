@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- 每个转动副给串联链增加一个独立角度。origin 在父 Link 中定位转轴，
+       axis 在关节局部系中表达，父级运动会一起改变它在地面系中的方向。
+       对称限位单位 rad，velocity 为 rad/s，effort 为 N·m，均为初始设计值。 -->
+  <xacro:macro name="arm_joint" params="n parent xyz axis span velocity effort">
+    <joint name="arm_joint_${n}" type="revolute">
+      <parent link="${parent}"/><child link="arm_link_${n}"/>
+      <origin xyz="${xyz}"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${-span}" upper="${span}" velocity="${velocity}" effort="${effort}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="manipulator" params="parent xyz">
+    <joint name="arm_mount_joint" type="fixed">
+      <parent link="${parent}"/><child link="arm_base_link"/>
+      <origin xyz="${xyz}"/>
+    </joint>
+    <link name="arm_base_link">
+      <xacro:cylinder_body m="0.65" r="0.073" h="${pedestal}" xyz="0 0 ${pedestal/2}" color="alloy"/>
+    </link>
+
+    <xacro:arm_joint n="1" parent="arm_base_link" xyz="0 0 ${pedestal}" axis="0 0 1"
+                     span="${pi}" velocity="1.5" effort="30"/>
+    <link name="arm_link_1">
+      <xacro:cylinder_body m="0.65" r="0.05" h="${shoulder}" xyz="0 0 ${shoulder/2}" color="blue"/>
+    </link>
+
+    <!-- Link 原点在近端轴心，实体中心沿杆长偏移半程。改变 visual
+         的位置不会改变下一个关节的位置，因此二者由同一长度参数推导。 -->
+    <xacro:arm_joint n="2" parent="arm_link_1" xyz="0 0 ${shoulder}" axis="0 1 0"
+                     span="${pi/2}" velocity="1.2" effort="40"/>
+    <link name="arm_link_2">
+      <xacro:box_body m="0.95" x="0.055" y="0.055" z="${upper_arm}"
+                      xyz="0 0 ${upper_arm/2}" color="alloy"/>
+      <xacro:disc xyz="0 0 0" rpy="${-pi/2} 0 0" r="0.042" h="0.108" color="slate"/>
+      <xacro:disc xyz="0 0 0" rpy="${-pi/2} 0 0" r="0.026" h="0.111" color="blue"/>
+    </link>
+
+    <!-- 零位上臂沿 +Z，前臂沿 +X，肘关节在两者连接点。 -->
+    <xacro:arm_joint n="3" parent="arm_link_2" xyz="0 0 ${upper_arm}" axis="0 1 0"
+                     span="2.2" velocity="1.2" effort="35"/>
+    <link name="arm_link_3">
+      <xacro:box_body m="0.75" x="${forearm}" y="0.05" z="0.05"
+                      xyz="${forearm/2} 0 0" color="blue"/>
+      <xacro:disc xyz="0 0 0" rpy="${-pi/2} 0 0" r="0.037" h="0.08" color="slate"/>
+      <xacro:disc xyz="0 0 0" rpy="${-pi/2} 0 0" r="0.022" h="0.083" color="alloy"/>
+    </link>
+
+    <xacro:arm_joint n="4" parent="arm_link_3" xyz="${forearm} 0 0" axis="1 0 0"
+                     span="${pi}" velocity="1.5" effort="15"/>
+    <link name="arm_link_4">
+      <xacro:cylinder_body m="0.38" r="0.032" h="${wrist_roll}" color="alloy"
+                           xyz="${wrist_roll/2} 0 0" rpy="0 ${pi/2} 0"/>
+    </link>
+
+    <xacro:arm_joint n="5" parent="arm_link_4" xyz="${wrist_roll} 0 0" axis="0 1 0"
+                     span="${pi/2}" velocity="1.5" effort="15"/>
+    <link name="arm_link_5">
+      <xacro:cylinder_body m="0.27" r="0.025" h="${wrist_pitch}" color="blue"
+                           xyz="${wrist_pitch/2} 0 0" rpy="0 ${pi/2} 0"/>
+      <xacro:disc xyz="0 0 0" rpy="${-pi/2} 0 0" r="0.027" h="0.069" color="slate"/>
+    </link>
+
+    <xacro:arm_joint n="6" parent="arm_link_5" xyz="${wrist_pitch} 0 0" axis="1 0 0"
+                     span="${pi}" velocity="2.0" effort="10"/>
+    <link name="arm_link_6">
+      <xacro:cylinder_body m="0.20" r="0.027" h="${flange}" color="slate"
+                           xyz="${flange/2} 0 0" rpy="0 ${pi/2} 0"/>
+    </link>
+
+    <!-- 独立的法兰端面基准可在更换工具时保持机械臂运动链不变。 -->
+    <link name="tool0"/>
+    <joint name="tool0_joint" type="fixed">
+      <parent link="arm_link_6"/><child link="tool0"/>
+      <origin xyz="${flange} 0 0"/>
+    </joint>
+  </xacro:macro>
+</robot>

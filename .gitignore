@@ -1,3 +1,6 @@
+# 可选的本地 ROS 依赖安装空间
+/.ros-deps/
+
 # colcon 生成物
 /ros2_ws/build/
 /ros2_ws/install/

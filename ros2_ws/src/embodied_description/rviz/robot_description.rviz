@@ -1,0 +1,80 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Enabled: true
+  Global Options:
+    Background Color: 36; 45; 59
+    Fixed Frame: base_footprint
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Reference Frame: base_footprint
+      Cell Size: 0.1
+      Plane Cell Count: 20
+      Color: 137; 158; 176
+      Alpha: 0.35
+    - Class: rviz_default_plugins/RobotModel
+      Name: EmbodiedBot
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Depth: 1
+      Visual Enabled: true
+      Collision Enabled: false
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Show Arrows: false
+      Show Axes: true
+      Show Names: false
+      Marker Scale: 0.18
+      Frames:
+        All Enabled: false
+        base_footprint: {Value: true}
+        base_link: {Value: false}
+        left_wheel_link: {Value: false}
+        right_wheel_link: {Value: false}
+        caster_link: {Value: false}
+        arm_base_link: {Value: false}
+        arm_link_1: {Value: false}
+        arm_link_2: {Value: false}
+        arm_link_3: {Value: false}
+        arm_link_4: {Value: false}
+        arm_link_5: {Value: false}
+        arm_link_6: {Value: false}
+        tool0: {Value: false}
+        gripper_link: {Value: false}
+        left_finger_link: {Value: false}
+        right_finger_link: {Value: false}
+        grasp_frame: {Value: true}
+        camera_link: {Value: false}
+        camera_optical_frame: {Value: true}
+        lidar_link: {Value: false}
+        imu_link: {Value: false}
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/FocusCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 1.32
+      Focal Point:
+        X: 0.085
+        Y: 0
+        Z: 0.30
+      Pitch: 0.34
+      Yaw: 5.30
+      Target Frame: base_footprint
+      Near Clip Distance: 0.01
+Window Geometry:
+  Width: 1170
+  Height: 820
