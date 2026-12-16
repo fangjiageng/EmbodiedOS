@@ -60,7 +60,15 @@ Workspace 是用一套工具构建和加载若干包的目录。Package 是带�
 
 ## 测试和调试
 
-从仓库根目录执行 `scripts/build.sh` 和 `scripts/test.sh`。后者检查构建结果、Bash 语法并运行 `colcon test --return-code-on-test-failure`、`colcon test-result --verbose`。GoogleTest 验证频率转换和边界，pytest 验证中途加入时的本地计数。接口包当前没有业务测试。模型包用 ament_cmake_pytest 注册检查，从安装空间加载 Xacro，在无图形模式下验证真实 JointState 和内部 TF。
+从仓库根目录执行 `scripts/build.sh` 和 `scripts/test.sh`。后者检查构建结果、Bash 语法并运行 `colcon test --return-code-on-test-failure`、`colcon test-result --verbose`。GoogleTest 验证频率转换和边界，pytest 验证中途加入时的本地计数。接口包当前没有业务测试。模型包用 ament_cmake_pytest 注册检查，从安装空间加载 Xacro，检查四轮几何、惯性与静态支撑，并在无图形模式下验证真实 JointState 和内部 TF。
+
+要查看每个姿态的关节值、质心和支撑边距，构建后在仓库根目录执行以下命令。姿态含义见[建模指南](robot_description.md#空载静态支撑检查)。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+/usr/bin/python3 -m pytest -qs ros2_ws/src/embodied_description/test/test_description.py -k static_support
+```
 
 [跨包测试](../scripts/test_heartbeat.py) 启动实际安装的 C++ 程序并运行继承生产回调的 Python 节点。测试仅在本机发现对端，重映射至独立话题，每组最多等 15 秒接收 5 条递增消息。用单调时钟测量 4 个间隔，允许 20% 调度偏差，覆盖默认 1 Hz 和参数 4 Hz。另检查零值和负值的退出码和报错。退出时发送 SIGINT、等待回收，超时强制结束。手工示例另测默认话题和两个命令行入口。
 

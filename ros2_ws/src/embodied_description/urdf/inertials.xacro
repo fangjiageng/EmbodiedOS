@@ -24,16 +24,6 @@
     </inertial>
   </xacro:macro>
 
-  <xacro:macro name="sphere_inertial" params="m r">
-    <!-- 均匀实心球绕任意过球心的轴均为 2mr²/5。 -->
-    <xacro:property name="moment" value="${2*m*r*r/5}"/>
-    <inertial>
-      <origin xyz="0 0 0"/>
-      <mass value="${m}"/>
-      <inertia ixx="${moment}" iyy="${moment}" izz="${moment}" ixy="0" ixz="0" iyz="0"/>
-    </inertial>
-  </xacro:macro>
-
   <!-- xyz 是相对 Link 原点的几何中心。碰撞体只覆盖主体，便于独立简化。 -->
   <xacro:macro name="box_body" params="m x y z color xyz:='0 0 0'">
     <visual>

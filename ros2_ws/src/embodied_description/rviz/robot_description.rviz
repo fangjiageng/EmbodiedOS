@@ -40,9 +40,10 @@ Visualization Manager:
         All Enabled: false
         base_footprint: {Value: true}
         base_link: {Value: false}
-        left_wheel_link: {Value: false}
-        right_wheel_link: {Value: false}
-        caster_link: {Value: false}
+        front_left_wheel_link: {Value: false}
+        front_right_wheel_link: {Value: false}
+        rear_left_wheel_link: {Value: false}
+        rear_right_wheel_link: {Value: false}
         arm_base_link: {Value: false}
         arm_link_1: {Value: false}
         arm_link_2: {Value: false}
@@ -66,13 +67,13 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 1.32
+      Distance: 1.31
       Focal Point:
         X: 0.085
         Y: 0
-        Z: 0.30
-      Pitch: 0.34
-      Yaw: 5.30
+        Z: 0.275
+      Pitch: 0.84
+      Yaw: 4.51
       Target Frame: base_footprint
       Near Clip Distance: 0.01
 Window Geometry:

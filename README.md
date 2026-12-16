@@ -4,7 +4,7 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.1 · Task 02**。EmbodiedBot 已通过本地模型、无图形启动和 RViz2 交互验收。模型包含双轮差速底盘、六轴机械臂、双指夹爪和 RGB-D、LiDAR、IMU 安装坐标。当前仅展示关节运动，尚未接入物理仿真、控制或传感器数据。后续任务见[路线图](docs/roadmap.md)。
+当前为 **V0.1 · Task 02 四轮修订版**。EmbodiedBot 已通过本地模型、无图形启动和 RViz2 交互验收。模型包含四轮独立驱动、左右差速滑移转向的底盘、六轴机械臂、双指夹爪和 RGB-D、LiDAR、IMU 安装坐标。当前仅展示关节运动，尚未接入物理仿真、控制或传感器数据。后续任务见[路线图](docs/roadmap.md)。
 
 ```text
 docs/          架构、开发指南、路线图
@@ -37,7 +37,7 @@ source ros2_ws/install/setup.bash
 ros2 launch embodied_description display.launch.py
 ```
 
-拖动两个车轮、六个机械臂关节和左指滑块，右指会同步开合。详细参数、坐标约定和调试方法见[机器人建模指南](docs/robot_description.md)。
+可分别拖动左前、右前、左后、右后四个轮轴滑块，观察轮毂标记和轮系 TF。六个机械臂关节也可独立拖动，左指滑块控制双指同步开合。详细参数、坐标约定和调试方法见[机器人建模指南](docs/robot_description.md)。
 
 ![EmbodiedBot 在 RViz2 中的实测画面](docs/embodied_bot_rviz.png)
 

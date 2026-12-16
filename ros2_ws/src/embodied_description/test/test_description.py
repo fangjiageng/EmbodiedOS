@@ -16,6 +16,14 @@ import pytest
 
 ARM = [f'arm_joint_{n}' for n in range(1, 7)]
 DISPLAY = dict(zip(ARM, [0, 0.38, -0.68, 0, 0.58, 0]))
+# 从上方看，车身前方为 +X，左侧为 +Y。顺序为左前、右前、左后、右后。
+WHEELS = ('front_left', 'front_right', 'rear_left', 'rear_right')
+SAMPLES = {
+    'display': DISPLAY,
+    'stowed': dict(zip(ARM, [0, -0.70, 0.88, 0, 1.10, 0])),
+    'forward': dict(zip(ARM, [0, 1.35, -1.35, 0, 0, 0])),
+    'left': dict(zip(ARM, [pi/2, 1.35, -1.35, 0, 0, 0])),
+}
 FRAMES = {'base_footprint', 'tool0', 'grasp_frame', 'imu_link', 'camera_optical_frame'}
 
 
@@ -33,8 +41,8 @@ def model(tmp_path_factory):
     assert all('xacro' not in element.tag for element in root.iter())
     links = {link.get('name'): link for link in root.findall('link')}
     joints = {joint.get('name'): joint for joint in root.findall('joint')}
-    assert len(root.findall('link')) == len(links) == 21
-    assert len(root.findall('joint')) == len(joints) == 20
+    assert len(root.findall('link')) == len(links) == 22
+    assert len(root.findall('joint')) == len(joints) == 21
     return links, joints
 
 
@@ -103,14 +111,18 @@ def test_tree_and_joint_limits(model):
     assert all(j.find('parent').get('link') in links for j in joints.values())
     assert set(frames(joints, {})) == set(links)
     assert Counter(j.get('type') for j in joints.values()) == {
-        'continuous': 2, 'revolute': 6, 'prismatic': 2, 'fixed': 10}
+        'continuous': 4, 'revolute': 6, 'prismatic': 2, 'fixed': 9}
     dependent = [name for name, j in joints.items() if j.find('mimic') is not None]
     assert dependent == ['right_finger_joint']
     mimic = joints[dependent[0]].find('mimic')
     assert mimic.get('joint') == 'left_finger_joint'
     assert float(mimic.get('multiplier')) == 1 and float(mimic.get('offset')) == 0
     independent = {n for n, j in joints.items() if j.get('type') != 'fixed'} - set(dependent)
-    assert independent == set(ARM) | {'left_finger_joint', 'left_wheel_joint', 'right_wheel_joint'}
+    wheel_joints = {corner + '_wheel_joint' for corner in WHEELS}
+    assert independent == set(ARM) | {'left_finger_joint'} | wheel_joints
+    assert {n for n, j in joints.items() if j.get('type') == 'continuous'} == wheel_joints
+    for old in ('left_wheel', 'right_wheel', 'caster'):
+        assert old + '_link' not in links and old + '_joint' not in joints
     for name, joint in joints.items():
         origin(joint)
         kind = joint.get('type')
@@ -132,8 +144,8 @@ def dimensions(shape: ET.Element) -> np.ndarray:
     if shape.tag == 'box':
         return vector(shape.get('size'))
     diameter = 2 * float(shape.get('radius'))
-    assert shape.tag in ('cylinder', 'sphere')
-    height = diameter if shape.tag == 'sphere' else float(shape.get('length'))
+    assert shape.tag == 'cylinder'
+    height = float(shape.get('length'))
     return np.array([diameter, diameter, height])
 
 
@@ -165,53 +177,109 @@ def test_mass_geometry_and_principal_inertias(model):
         a, b, c = np.linalg.eigvalsh(tensor)
         assert 0 < a and c <= a + b + 1e-12, name
 
-        # 从实际碰撞尺寸独立计算，不依赖 Xacro 宏。覆盖车体、轮、支撑球和全部臂节。
+        # 从实际碰撞尺寸独立计算，不依赖 Xacro 宏。覆盖车体、四轮和全部臂节。
         x, y, z = dimensions(shape)
         if shape.tag == 'box':
             expected = mass / 12 * (x*x + y*y + z*z - np.square([x, y, z]))
-        elif shape.tag == 'cylinder':
+        else:
             radial = mass * (x*x/16 + z*z/12)
             expected = [radial, radial, mass*x*x/8]
-        else:
-            expected = [mass*x*x/10] * 3
         assert_allclose(tensor, np.diag(expected), atol=1e-12, err_msg=name)
-    assert total == pytest.approx(15.75)
+        if name.endswith('_wheel_link'):
+            # 将主惯量变换回轮系，轴向惯量必须落在 Y 分量上。
+            rot = origin(inertial)[:3, :3]
+            assert shape.tag == 'cylinder'
+            assert_allclose(rot @ tensor @ rot.T, np.diag([expected[0], expected[2], expected[1]]),
+                            atol=1e-12, err_msg=name)
+            assert mass == pytest.approx(0.5)
+    assert float(links['base_link'].find('inertial/mass').get('value')) == pytest.approx(10)
+    assert total == pytest.approx(16.63)
 
 
-def test_base_and_sensors(model):
-    """验证车轮滚动轴、地面接触及光学轴方向."""
+def test_four_wheel_geometry(model):
+    """按实测轮心检查轴距、轮距、轮胎间隙与共同接地面."""
+    links, joints = model
+    pose = frames(joints, {})
+    body = links['base_link'].find('collision')
+    center = (pose['base_link'] @ origin(body))[:3, 3]
+    size = dimensions(body.find('geometry')[0])
+    assert_allclose(center, [0, 0, 0.095])
+    assert_allclose(size, [0.50, 0.36, 0.12])
+    assert center[2] - size[2]/2 == pytest.approx(0.035)
+    centers, radii = [], []
+    for corner in WHEELS:
+        name = corner + '_wheel_link'
+        joint = joints[corner + '_wheel_joint']
+        assert joint.find('parent').get('link') == 'base_link'
+        assert joint.find('child').get('link') == name
+        wheel = links[name].find('collision')
+        assert wheel.find('geometry/cylinder') is not None
+        assert_allclose(origin(wheel)[:3, 3], 0)
+        diameter, _, width = dimensions(wheel.find('geometry')[0])
+        assert_allclose([diameter, width], [0.15, 0.045])
+        xyz = pose[name][:3, 3]
+        centers.append(xyz)
+        radii.append(diameter/2)
+        assert xyz[2] - diameter/2 == pytest.approx(0)
+        assert abs(xyz[1]) - width/2 - size[1]/2 == pytest.approx(0.0075)
+
+    fl, fr, rl, rr = centers
+    assert_allclose(fl[:2], -rr[:2])
+    assert_allclose(fr[:2], -rl[:2])
+    for front, rear in [(fl, rl), (fr, rr)]:
+        assert_allclose(front - rear, [0.36, 0, 0])
+        assert front[0] - rear[0] > 2 * max(radii)
+    for left, right in [(fl, fr), (rl, rr)]:
+        assert_allclose(left - right, [0, 0.42, 0])
+
+
+@pytest.mark.parametrize('corner', WHEELS)
+def test_independent_wheel_rotation(model, corner):
+    """逐轮正转四分之一圈，检查轴向、接地点速度和其余坐标系."""
+    links, joints = model
+    name = corner + '_wheel_link'
+    joint = corner + '_wheel_joint'
+    before = frames(joints, DISPLAY)
+    after = frames(joints, {**DISPLAY, joint: pi/2})
+    axis = before[name][:3, :3] @ vector(joints[joint].find('axis').get('xyz'))
+    assert_allclose(axis, [0, 1, 0], atol=1e-12)
+    for tag in ('visual', 'collision', 'inertial'):
+        for pose in (before, after):
+            assert_allclose((pose[name] @ origin(links[name].find(tag)))[:3, 2], axis, atol=1e-12)
+    # +Y 角速度叉乘向下的半径，轮底相对轴心朝 -X，故无滑动时车体向 +X。
+    radius = float(links[name].find('collision/geometry/cylinder').get('radius'))
+    assert_allclose(np.cross(axis, [0, 0, -radius]), [-radius, 0, 0], atol=1e-12)
+    assert_allclose(after[name][:3, 3], before[name][:3, 3])
+    assert_allclose(after[name][:3, 2], [1, 0, 0], atol=1e-12)
+    for other in links.keys() - {name}:
+        assert_allclose(after[other], before[other], err_msg=other)
+
+
+def test_mounts_and_sensors(model):
+    """检查甲板、前壁安装面以及相机视轴与车轮的相对关系."""
     links, joints = model
     poses = frames(joints, {})
-    assert_allclose(poses['base_link'][:3, 3], [0, 0, 0.135])
-    body = dimensions(links['base_link'].find('collision/geometry')[0])
-    assert_allclose(body, [0.45, 0.35, 0.15])
-    assert poses['base_link'][2, 3] - body[2]/2 == pytest.approx(0.06)
-    for side, sign in [('left', 1), ('right', -1)]:
-        wheel = side + '_wheel_link'
-        joint = joints[side + '_wheel_joint']
-        assert joint.get('type') == 'continuous'
-        assert joint.find('parent').get('link') == 'base_link'
-        assert joint.find('child').get('link') == wheel
-        center = poses[wheel][:3, 3]
-        assert_allclose(center, [0.07, sign*0.20, 0.075])
-        collision = links[wheel].find('collision')
-        size = dimensions(collision.find('geometry')[0])
-        assert_allclose(size, [0.15, 0.15, 0.035])
-        assert abs(center[1]) - size[2]/2 > body[1]/2
-        assert center[2] == pytest.approx(size[0]/2)
-        axis = vector(joint.find('axis').get('xyz'))
-        assert_allclose(poses[wheel][:3, :3] @ axis, [0, 1, 0])
-        assert_allclose(origin(collision)[:3, 2], axis, atol=1e-12)
-    radius = float(links['caster_link'].find('collision/geometry/sphere').get('radius'))
-    assert_allclose(poses['caster_link'][:3, 3], [-0.17, 0, radius])
-    assert radius == pytest.approx(0.03)
-    assert_allclose(poses['arm_base_link'][:3, 3], [-0.06, 0, 0.21])
-    for name, xyz in [('camera_link', [0.24, 0, 0.161]), ('lidar_link', [0.162, 0, 0.25]),
-                      ('imu_link', [0, 0, 0.135])]:
+    assert_allclose(poses['arm_base_link'][:3, 3], [-0.06, 0, 0.155])
+    for name, xyz in [('camera_link', [0.265, 0, 0.121]), ('lidar_link', [0.162, 0, 0.195]),
+                      ('imu_link', [0, 0, 0.095])]:
         assert_allclose(poses[name][:3, 3], xyz)
         assert_allclose(poses[name][:3, :3], np.eye(3))
+    body = dimensions(links['base_link'].find('collision/geometry')[0])
+    deck = poses['base_link'][2, 3] + body[2]/2
+    for name in ('arm_base_link', 'lidar_link'):
+        part = links[name].find('collision')
+        center = (poses[name] @ origin(part))[:3, 3]
+        size = dimensions(part.find('geometry')[0])
+        assert center[2] - size[2]/2 == pytest.approx(deck)
+        assert (abs(center[:2]) + size[:2]/2 <= body[:2]/2).all()
+    camera = dimensions(links['camera_link'].find('collision/geometry')[0])
+    assert poses['camera_link'][0, 3] - camera[0]/2 == pytest.approx(body[0]/2)
     optical = poses['camera_optical_frame']
-    assert_allclose(optical[:3, 3], [0.255, 0, 0.161])
+    assert_allclose(optical[:3, 3], [0.280, 0, 0.121])
+    for corner in WHEELS:
+        wheel = corner + '_wheel_link'
+        radius = float(links[wheel].find('collision/geometry/cylinder').get('radius'))
+        assert poses[wheel][0, 3] + radius < optical[0, 3]
     # 矩阵的列是光学系各正轴在机器人坐标中的方向。
     assert_allclose(optical[:3, :3], [[0, 0, 1], [-1, 0, 0], [0, -1, 0]], atol=1e-12)
 
@@ -222,7 +290,7 @@ def test_arm_chain_and_independent_motion(model):
     poses = frames(joints, DISPLAY)
     assert joints['tool0_joint'].find('parent').get('link') == 'arm_link_6'
     assert joints['tool0_joint'].find('child').get('link') == 'tool0'
-    assert_allclose(frames(joints, {})['tool0'][:3, 3], [0.25, 0, 0.56])
+    assert_allclose(frames(joints, {})['tool0'][:3, 3], [0.25, 0, 0.505])
     parent = 'arm_base_link'
     columns = []
     for i, name in enumerate(ARM):
@@ -267,7 +335,7 @@ def test_gripper(model, travel):
 
 
 @pytest.mark.parametrize('angles', [
-    {}, DISPLAY, {**DISPLAY, 'arm_joint_1': 0.45, 'arm_joint_4': 0.3},
+    {}, *SAMPLES.values(), {**DISPLAY, 'arm_joint_1': 0.45, 'arm_joint_4': 0.3},
 ])
 def test_sampled_clearance(model, angles):
     """检查典型姿态的离地情况和部分非相邻碰撞体."""
@@ -281,16 +349,52 @@ def test_sampled_clearance(model, angles):
             continue
         collision = link.find('collision')
         transform = pose[name] @ origin(collision)
-        extent = abs(transform[:3, :3]) @ dimensions(collision.find('geometry')[0]) / 2
+        # 半边向量随实体旋转。保留方向，避免把折叠的斜杆当成充满整块空间的箱体。
+        edges = transform[:3, :3] * dimensions(collision.find('geometry')[0]) / 2
         center = transform[:3, 3]
-        boxes[name] = (center - extent, center + extent)
-        assert center[2] - extent[2] >= -1e-10
+        boxes[name] = (center, edges, transform[:3, :3])
+        assert center[2] - abs(edges[2]).sum() >= -1e-10
     obstacles = ['base_link', 'lidar_link', 'camera_link', 'arm_base_link']
+    obstacles.extend(corner + '_wheel_link' for corner in WHEELS)
     moving = [f'arm_link_{i}' for i in range(2, 7)]
     moving.extend(['gripper_link', 'left_finger_link', 'right_finger_link'])
     pairs = [(a, b) for a in obstacles for b in moving]
     pairs += list(combinations(obstacles, 2))
     pairs += [('arm_link_2', b) for b in moving[2:]]
     for a, b in pairs:
-        overlap = np.minimum(boxes[a][1], boxes[b][1]) - np.maximum(boxes[a][0], boxes[b][0])
-        assert np.min(overlap) <= 1e-10, (a, b, overlap)
+        ca, ea, ra = boxes[a]
+        cb, eb, rb = boxes[b]
+        # 保留原先的世界轴，再加两物体的局部轴。任一投影区间分离即可排除穿透。
+        axes = np.vstack((np.eye(3), ra.T, rb.T))
+        gap = abs(axes @ (ca-cb)) - abs(axes @ ea).sum(axis=1) - abs(axes @ eb).sum(axis=1)
+        assert gap.max() >= -1e-10, (a, b, gap)
+
+
+@pytest.mark.parametrize('sample', SAMPLES)
+def test_static_support(model, sample):
+    """在底盘系计算整机质心，检查水平地面空载的准静态支撑余量."""
+    links, joints = model
+    positions = {**SAMPLES[sample], 'left_finger_joint': 0.026}
+    for name, value in positions.items():
+        limit = joints[name].find('limit')
+        assert float(limit.get('lower')) <= value <= float(limit.get('upper'))
+    poses = frames(joints, positions)
+    base_from_ground = np.linalg.inv(poses['base_link'])
+    masses, centers = [], []
+    for name, link in links.items():
+        if name in FRAMES:
+            continue
+        inertial = link.find('inertial')
+        masses.append(float(inertial.find('mass').get('value')))
+        # inertial 原点给出各自的局部质心，先统一到 base_link 再按质量加权。
+        centers.append((base_from_ground @ poses[name] @ origin(inertial))[:3, 3])
+    com_base = np.average(centers, weights=masses, axis=0)
+    com = (poses['base_link'] @ np.r_[com_base, 1])[:3]
+
+    # 四个接地点位于轮心正下方，矩形布局已由几何测试验证。
+    # 边距取到四条边的最小有符号距离，负数表示投影越界。
+    contacts = np.array([poses[c + '_wheel_link'][:2, 3] for c in WHEELS])
+    margins = np.minimum(com[:2] - contacts.min(axis=0), contacts.max(axis=0) - com[:2])
+    print(f'{sample}: q={list(positions.values())}, CoM(base_link)={com_base} m, '
+          f'CoM(base_footprint)={com} m, margin={min(margins):.6f} m')
+    assert min(margins) > 0, f'警告：{sample} 的质心 {com} 在支撑边界或外部，余量 {margins}'

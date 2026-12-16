@@ -43,6 +43,7 @@ def test_headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
         ], start_new_session=True)
 
         # 等待两次不同的动态 TF 时间戳，同时检查静态链，避免仅凭进程存活判定成功。
+        wheels = ('front_left', 'front_right', 'rear_left', 'rear_right')
         stamps = set()
         deadline = time.monotonic() + 25
         while time.monotonic() < deadline:
@@ -52,6 +53,8 @@ def test_headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
                 tool = buffer.lookup_transform('base_footprint', 'tool0', Time())
                 stamps.add(tool.header.stamp.sec * 10**9 + tool.header.stamp.nanosec)
             if (descriptions and len(states) >= 2 and len(stamps) >= 2
+                    and all(buffer.can_transform('base_link', c + '_wheel_link', Time())
+                            for c in wheels)
                     and buffer.can_transform('base_link', 'camera_optical_frame', Time())
                     and buffer.can_transform('gripper_link', 'right_finger_link', Time())):
                 break
@@ -60,12 +63,21 @@ def test_headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
 
         names = node.get_node_names()
         assert {'robot_state_publisher', 'joint_state_publisher'} <= set(names)
-        assert 'rviz2' not in names and node.count_publishers('/joint_states') == 1
+        assert not {'rviz', 'rviz2'} & set(names)
+        assert node.count_publishers('/joint_states') == 1
         robot = ET.fromstring(descriptions[-1].data)
-        assert robot.get('name') == 'embodied_bot' and len(robot.findall('link')) == 21
+        assert robot.get('name') == 'embodied_bot' and len(robot.findall('link')) == 22
         state = dict(zip(states[-1].name, states[-1].position, strict=True))
         movable = {j.get('name') for j in robot.findall('joint') if j.get('type') != 'fixed'}
-        assert state.keys() == movable
+        assert state.keys() == movable and len(state) == len(states[-1].name) == 12
+        # 逐个核对实际 JointState 和地面系下的轮心，防止遗漏或前后左右交换。
+        for corner in wheels:
+            assert state[corner + '_wheel_joint'] == pytest.approx(0)
+            wheel = buffer.lookup_transform('base_footprint', corner + '_wheel_link', Time())
+            xyz = wheel.transform.translation
+            x = 0.18 if corner.startswith('front') else -0.18
+            y = 0.21 if corner.endswith('left') else -0.21
+            assert [xyz.x, xyz.y, xyz.z] == pytest.approx([x, y, 0.075])
         angles = [state[f'arm_joint_{n}'] for n in range(1, 7)]
         assert angles == pytest.approx([0, .38, -.68, 0, .58, 0])
         for side, sign in [('left', 1), ('right', -1)]:
@@ -73,9 +85,9 @@ def test_headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
             finger = buffer.lookup_transform('gripper_link', side + '_finger_link', Time())
             assert finger.transform.translation.y == pytest.approx(sign * .032)
         camera = buffer.lookup_transform('base_link', 'camera_optical_frame', Time())
-        assert camera.transform.translation.x == pytest.approx(.255)
+        assert camera.transform.translation.x == pytest.approx(.280)
         tip = tool.transform.translation
-        assert [tip.x, tip.y, tip.z] == pytest.approx([.31082452, 0, .58873474], abs=1e-6)
+        assert [tip.x, tip.y, tip.z] == pytest.approx([.31082452, 0, .53373474], abs=1e-6)
         listener.unregister()
     finally:
         # 启动器和子节点属于单独的进程组，失败时同样清理，不影响外部 ROS 程序。
