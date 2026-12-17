@@ -3,6 +3,9 @@ project(embodied_core LANGUAGES CXX)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(rcl_interfaces REQUIRED)
 find_package(std_msgs REQUIRED)
 
@@ -15,8 +18,11 @@ endif()
 
 add_executable(heartbeat_publisher src/heartbeat_publisher.cpp)
 ament_target_dependencies(heartbeat_publisher rclcpp rcl_interfaces std_msgs)
+add_executable(tf_inspector_cpp src/tf_inspector.cpp)
+# 仅给查询工具引入 TF2 头文件与链接库，心跳目标维持原依赖。
+ament_target_dependencies(tf_inspector_cpp rclcpp rcl_interfaces geometry_msgs tf2 tf2_ros)
 # ros2 run 在包名对应的 lib 子目录中查找可执行文件。
-install(TARGETS heartbeat_publisher DESTINATION lib/${PROJECT_NAME})
+install(TARGETS heartbeat_publisher tf_inspector_cpp DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

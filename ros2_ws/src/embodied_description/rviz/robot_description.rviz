@@ -38,6 +38,7 @@ Visualization Manager:
       Marker Scale: 0.18
       Frames:
         All Enabled: false
+        odom: {Value: true}
         base_footprint: {Value: true}
         base_link: {Value: false}
         front_left_wheel_link: {Value: false}
@@ -51,7 +52,7 @@ Visualization Manager:
         arm_link_4: {Value: false}
         arm_link_5: {Value: false}
         arm_link_6: {Value: false}
-        tool0: {Value: false}
+        tool0: {Value: true}
         gripper_link: {Value: false}
         left_finger_link: {Value: false}
         right_finger_link: {Value: false}
@@ -60,6 +61,24 @@ Visualization Manager:
         camera_optical_frame: {Value: true}
         lidar_link: {Value: false}
         imu_link: {Value: false}
+    - Class: rviz_default_plugins/PointStamped
+      Name: Source point
+      Enabled: true
+      Topic:
+        Value: /embodiedos/dev/input_point
+      Color: 0; 215; 255
+      Alpha: 0.45
+      Radius: 0.035
+      History Length: 1
+    - Class: rviz_default_plugins/PointStamped
+      Name: Transformed point
+      Enabled: true
+      Topic:
+        Value: /embodiedos/dev/transformed_point
+      Color: 255; 145; 0
+      Alpha: 1
+      Radius: 0.018
+      History Length: 1
   Tools:
     - Class: rviz_default_plugins/Interact
     - Class: rviz_default_plugins/MoveCamera

@@ -1,3 +1,5 @@
+"""安装 EmbodiedOS Python 工具并注册 ROS 2 可执行入口."""
+
 from setuptools import setup
 
 package_name = 'embodied_tools'
@@ -14,13 +16,15 @@ setup(
     zip_safe=True,
     maintainer='EmbodiedOS',
     maintainer_email='maintainer@example.org',
-    description='Python tools for checking EmbodiedOS ROS 2 communication.',
+    description='EmbodiedOS heartbeat, TF queries and stamped point conversion.',
     license='All rights reserved',
     tests_require=['pytest'],
     # setuptools 将命令映射到模块的 main，setup.cfg 指定 ros2 run 的搜索目录。
     entry_points={
         'console_scripts': [
             'heartbeat_subscriber = embodied_tools.heartbeat_subscriber:main',
+            'tf_inspector = embodied_tools.tf_inspector:main',
+            'point_transform = embodied_tools.point_transform:main',
         ],
     },
 )

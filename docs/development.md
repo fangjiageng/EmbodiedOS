@@ -45,7 +45,7 @@ Workspace 是用一套工具构建和加载若干包的目录。Package 是带�
 | --- | --- | --- |
 | [embodied_core](../ros2_ws/src/embodied_core/CMakeLists.txt) | ament_cmake | CMake 查找依赖、指定 C++17、生成目标并安装到 `lib/embodied_core`。`BUILD_TESTING` 控制 GoogleTest 注册。`ament_package()` 注册包。 |
 | [embodied_tools](../ros2_ws/src/embodied_tools/setup.py) | ament_python | setuptools 安装模块、清单和 `resource/embodied_tools`。这个零字节文件是 ament 索引标记，删除后会影响包发现。`console_scripts` 生成调用 `main` 的命令，`setup.cfg` 指定其安装目录。 |
-| [embodied_description](../ros2_ws/src/embodied_description/CMakeLists.txt) | ament_cmake | 安装 urdf、launch、rviz 资源，注册模型和无图形启动测试。详见[建模指南](robot_description.md)。 |
+| [embodied_description](../ros2_ws/src/embodied_description/CMakeLists.txt) | ament_cmake | 安装 urdf、launch、rviz 资源，注册模型、无图形启动和 TF2 集成测试。详见[建模指南](robot_description.md)。 |
 | [embodied_interfaces](../ros2_ws/src/embodied_interfaces/CMakeLists.txt) | ament_cmake | 只注册包，无自定义消息和生成步骤。Task 07 再按实际需要引入 rosidl。 |
 
 ## 跟踪一条消息
@@ -61,6 +61,8 @@ Workspace 是用一套工具构建和加载若干包的目录。Package 是带�
 ## 测试和调试
 
 从仓库根目录执行 `scripts/build.sh` 和 `scripts/test.sh`。后者检查构建结果、Bash 语法并运行 `colcon test --return-code-on-test-failure`、`colcon test-result --verbose`。GoogleTest 验证频率转换和边界，pytest 验证中途加入时的本地计数。接口包当前没有业务测试。模型包用 ament_cmake_pytest 注册检查，从安装空间加载 Xacro，检查四轮几何、惯性与静态支撑，并在无图形模式下验证真实 JointState 和内部 TF。
+
+TF2 测试在本地独立 ROS 域内启动已安装的节点。单独复查可在加载工作区后执行 `/usr/bin/python3 -m pytest -qs ros2_ws/src/embodied_description/test/test_tf_integration.py`，查看同一时刻的点转换输出。其他命令见[坐标系指南](coordinate_system.md)。
 
 要查看每个姿态的关节值、质心和支撑边距，构建后在仓库根目录执行以下命令。姿态含义见[建模指南](robot_description.md#空载静态支撑检查)。
 

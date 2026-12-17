@@ -4,15 +4,15 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.1 · Task 02 四轮修订版**。EmbodiedBot 已通过本地模型、无图形启动和 RViz2 交互验收。模型包含四轮独立驱动、左右差速滑移转向的底盘、六轴机械臂、双指夹爪和 RGB-D、LiDAR、IMU 安装坐标。当前仅展示关节运动，尚未接入物理仿真、控制或传感器数据。后续任务见[路线图](docs/roadmap.md)。
+当前为 **V0.1 · Task 03**。四轮差速滑移 EmbodiedBot 的 TF2 查询、三维点转换、无图形测试及 RViz2 交互已通过本地验收。模型保留六轴机械臂、双指夹爪和 RGB-D、LiDAR、IMU 安装坐标。当前使用展示关节值和构造的测试点，尚未接入物理仿真、控制器和真实传感器。后续任务见[路线图](docs/roadmap.md)。
 
 ```text
 docs/          架构、开发指南、路线图
 scripts/       环境检查、依赖解析、构建与测试
 ros2_ws/src/
   embodied_description/  EmbodiedBot Xacro 模型、Launch 与 RViz2 配置
-  embodied_core/        C++17 发布端
-  embodied_tools/       Python 订阅端
+  embodied_core/        C++17 心跳发布端和 TF 查询器
+  embodied_tools/       Python 心跳订阅端、TF 查询和点转换
   embodied_interfaces/  接口包注册
 .github/workflows/      GitHub Actions
 ```
@@ -46,6 +46,32 @@ ros2 launch embodied_description display.launch.py
 ```bash
 ros2 launch embodied_description display.launch.py use_rviz:=false use_gui:=false
 ```
+
+## 查询 TF2 和转换三维点
+
+结束上一个展示实例，每个新终端先加载上面的两层环境。终端一启动演示，默认含 Python 查询器、点转换和仅供测试的固定 `odom`。无图形时附加 `use_rviz:=false use_gui:=false`。
+
+```bash
+ros2 launch embodied_description tf_demo.launch.py
+```
+
+终端二任选一个查询，用 Ctrl+C 结束。输出表示源系在目标系中的位姿。Python 示例另起节点名，避免与演示内的查询器重名。
+
+```bash
+ros2 run embodied_tools tf_inspector --ros-args -r __node:=camera_query \
+  -p target_frame:=base_link -p source_frame:=camera_optical_frame
+ros2 run embodied_core tf_inspector_cpp --ros-args \
+  -p target_frame:=base_link -p source_frame:=tool0
+```
+
+在终端二运行 `ros2 topic echo /embodiedos/dev/transformed_point --once`，再从终端三发一个光学系测试点。
+
+```bash
+ros2 topic pub --once /embodiedos/dev/input_point geometry_msgs/msg/PointStamped \
+  "{header: {frame_id: camera_optical_frame}, point: {x: 0.10, y: 0.05, z: 0.80}}"
+```
+
+预期在 `base_link` 中得到 `(1.08, −0.10, −0.024)` m。此例零时间戳请求最新变换，路径全为静态边。更多示例与时间规则见 [TF2 坐标系指南](docs/coordinate_system.md)。
 
 ## 运行心跳
 

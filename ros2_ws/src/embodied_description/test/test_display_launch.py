@@ -64,6 +64,8 @@ def test_headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
         names = node.get_node_names()
         assert {'robot_state_publisher', 'joint_state_publisher'} <= set(names)
         assert not {'rviz', 'rviz2'} & set(names)
+        assert not {'demo_odom', 'tf_inspector', 'tf_inspector_cpp', 'point_transform'} & set(names)
+        assert not buffer.can_transform('odom', 'base_footprint', Time())
         assert node.count_publishers('/joint_states') == 1
         robot = ET.fromstring(descriptions[-1].data)
         assert robot.get('name') == 'embodied_bot' and len(robot.findall('link')) == 22

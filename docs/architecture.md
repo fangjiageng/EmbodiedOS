@@ -6,6 +6,12 @@
 
 `embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只向 ament 索引注册包，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
 
+### TF2 基础设施
+
+`robot_state_publisher` 独占模型内部变换。它由 URDF 得到固定边，由 `/joint_states` 得到活动边。普通展示以 `base_footprint` 为根。仅 `tf_demo.launch.py` 可在上方附加固定测试边 `odom → base_footprint`。真实里程计或状态估计模块接管该边时必须停用测试发布器。
+
+演示入口复用展示 Launch，按需启动 `embodied_core` 和 `embodied_tools` 的独立查询器以及点转换节点。这两个包只依赖标准 ROS 接口，不反向依赖描述包。每个消费者持有自己的 TF 缓存。感知依观测时间把光学点转入底盘系，操作模块可再转入臂座或工具系，导航将使用连续里程计参考和未来的地图参考。见[坐标系与发布职责](coordinate_system.md)。
+
 ### 模型的下游依赖（规划）
 
 四轮差速滑移底盘在描述层保留四个独立轮轴。后续模块按以下边界接入。

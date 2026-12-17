@@ -72,7 +72,8 @@ else
 fi
 
 # 软件包依赖可由后续 rosdep install 补齐，预检查不阻塞安装。
-for package in xacro urdf robot_state_publisher joint_state_publisher joint_state_publisher_gui rviz2; do
+for package in xacro urdf robot_state_publisher joint_state_publisher joint_state_publisher_gui rviz2 \
+    tf2 tf2_ros tf2_ros_py tf2_geometry_msgs tf2_tools geometry_msgs sensor_msgs; do
     if ros2 pkg prefix "$package" >/dev/null 2>&1; then
         echo "PASS [模型] $package"
     else
