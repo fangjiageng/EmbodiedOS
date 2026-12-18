@@ -2,7 +2,7 @@
 
 ## 当前实现
 
-工作区包含四个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
+工作区包含五个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
 
 `embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只向 ament 索引注册包，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
 
@@ -12,11 +12,18 @@
 
 演示入口复用展示 Launch，按需启动 `embodied_core` 和 `embodied_tools` 的独立查询器以及点转换节点。这两个包只依赖标准 ROS 接口，不反向依赖描述包。每个消费者持有自己的 TF 缓存。感知依观测时间把光学点转入底盘系，操作模块可再转入臂座或工具系，导航将使用连续里程计参考和未来的地图参考。见[坐标系与发布职责](coordinate_system.md)。
 
+### 被动物理仿真
+
+`embodied_simulation` 从安装空间读取 `embodied_description` 的模型与 RViz 配置。启动时把同一份 URDF 交给内部 TF 发布器和 Gazebo。Gazebo 服务端持有场景、重力、接触和关节状态，GUI 是可选客户端。生成节点只负责创建和重置后的缺失检查。
+
+- `/world/<world>/clock` 经单向桥提供 ROS `/clock`，仿真消费者使用仿真时间。
+- Gazebo 的 JointStatePublisher 经独立单向桥提供 `/joint_states`。状态发布器据此更新内部 TF。可关闭关节桥以移交反馈职责。
+- 世界位姿和地面接触保留在 Gazebo Transport，供[仿真测试](simulation.md)读取。仿真没有临时 odom、展示关节源或世界真值 TF。
+
 ### 模型的下游依赖（规划）
 
 四轮差速滑移底盘在描述层保留四个独立轮轴。后续模块按以下边界接入。
 
-- Task 04 在 Gazebo 中复用质量、惯性和碰撞几何，验证四轮接地、摩擦和转向侧滑。接触与传感器插件留在仿真层。
 - Task 05 用 ros2_control 为左右两侧各两个关节提供速度控制，每轮独立反馈。机械臂和手指沿用现有关节名。
 - Task 08 评估滑移引入的轮式里程计误差，结合观测检查转弯时的航向偏差。
 

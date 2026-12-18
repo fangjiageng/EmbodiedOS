@@ -20,6 +20,12 @@ if [[ ${1:-} == --install ]]; then
 else
     echo "仅检查依赖。如需安装缺少的依赖，请执行 scripts/setup_env.sh --install"
 fi
+# 本地解包的 Jazzy Python 依赖没有 dpkg 记录，仅在实际可导入时计入。
+if [[ -f "$PROJECT_ROOT/.ros-deps/harmonic/local_setup.bash" ]] \
+    && /usr/bin/python3 -c "from gz.msgs10.entity_factory_pb2 import EntityFactory"; then
+    echo "PASS 本地 Gazebo Protobuf 消息可用，单独验证 python3-protobuf。"
+    deps+=(--skip-keys python3-protobuf)
+fi
 if ! rosdep check "${deps[@]}"; then
     echo "请检查上方缺失项。首次使用需 sudo rosdep init，之后用普通用户执行 rosdep update。" >&2
     exit 1

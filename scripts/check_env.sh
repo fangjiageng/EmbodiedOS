@@ -87,11 +87,11 @@ else
     echo "WARNING [模型] 请通过 rosdep 安装 urdfdom"
 fi
 
-# 本阶段只记录可选组件，不要求安装图形或控制栈。
-if versions=$(gz sim --versions 2>/dev/null) && [[ -n "$versions" ]]; then
-    echo "PASS [可选] Gazebo Sim $versions"
+# 首次安装前允许依赖缺失，完整构建和测试需要 Harmonic。
+if versions=$(gz sim --versions 2>/dev/null) && [[ $versions == 8.* ]]; then
+    echo "PASS [仿真] Gazebo Sim $versions"
 else
-    echo "WARNING [可选] 未检测到 Gazebo Sim"
+    echo "WARNING [仿真] 未检测到 Gazebo Sim 8"
 fi
 if ros2 pkg prefix ros2_control >/dev/null 2>&1; then
     echo "PASS [可选] ros2_control"

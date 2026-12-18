@@ -35,6 +35,18 @@
   <xacro:property name="finger_width" value="0.012"/>
   <xacro:property name="opening" value="0.08"/>
 
+  <!-- 仅物理仿真启用反馈。普通展示和 TF 演示保持原有状态来源。 -->
+  <xacro:arg name="simulation" default="false"/>
+  <xacro:if value="$(arg simulation)">
+    <gazebo>
+      <self_collide>true</self_collide>
+      <plugin filename="gz-sim-joint-state-publisher-system"
+              name="gz::sim::systems::JointStatePublisher">
+        <topic>/model/embodied_bot/joint_state</topic>
+      </plugin>
+    </gazebo>
+  </xacro:if>
+
   <xacro:mobile_base/>
   <xacro:manipulator parent="base_link" xyz="-0.06 0 ${base_height/2}"/>
   <xacro:parallel_gripper parent="tool0"/>

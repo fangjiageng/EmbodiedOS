@@ -1,0 +1,6 @@
+# 关节由 Gazebo 物理引擎更新，只允许流向 ROS。时钟路径由 Launch 按世界生成。
+- gz_topic_name: /model/embodied_bot/joint_state
+  ros_topic_name: /joint_states
+  gz_type_name: gz.msgs.Model
+  ros_type_name: sensor_msgs/msg/JointState
+  direction: GZ_TO_ROS

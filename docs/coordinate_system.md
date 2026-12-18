@@ -132,7 +132,7 @@ R_camera_optical = [ 0   0   1 ]
 | lookup_timeout | 0.5 s，范围 0 至 5，零表示立即查询 |
 | max_age | 1.0 s，须正且有限，限制最新动态链与节点当前时钟的绝对偏差 |
 | input_topic / output_topic | /embodiedos/dev/input_point 和 /embodiedos/dev/transformed_point，重映射后必须不同 |
-| use_sim_time | false，未来接入仿真时各节点统一使用 /clock |
+| use_sim_time | 展示和演示默认 false，[仿真入口](simulation.md)的状态发布器和 RViz 使用 /clock |
 
 ROS 参数有类型，浮点数请写成 `1.0`。各工具的业务参数只在启动时读取。另开点转换实例时需使用不同节点名与输出话题，例如
 

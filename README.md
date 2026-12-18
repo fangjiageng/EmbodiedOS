@@ -4,13 +4,14 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.1 · Task 03**。四轮差速滑移 EmbodiedBot 的 TF2 查询、三维点转换、无图形测试及 RViz2 交互已通过本地验收。模型保留六轴机械臂、双指夹爪和 RGB-D、LiDAR、IMU 安装坐标。当前使用展示关节值和构造的测试点，尚未接入物理仿真、控制器和真实传感器。后续任务见[路线图](docs/roadmap.md)。
+当前为 **V0.1 · Task 04**。四轮差速滑移 EmbodiedBot 已接入 Gazebo Harmonic，可在三个世界中观察自由落地、机械臂下摆、轮地接触和关节反馈。主动控制与传感器数据流的安排见[路线图](docs/roadmap.md)。
 
 ```text
 docs/          架构、开发指南、路线图
 scripts/       环境检查、依赖解析、构建与测试
 ros2_ws/src/
   embodied_description/  EmbodiedBot Xacro 模型、Launch 与 RViz2 配置
+  embodied_simulation/   Gazebo 世界、实体生成、时钟与关节桥接
   embodied_core/        C++17 心跳发布端和 TF 查询器
   embodied_tools/       Python 心跳订阅端、TF 查询和点转换
   embodied_interfaces/  接口包注册
@@ -19,7 +20,7 @@ ros2_ws/src/
 
 ## 从仓库根目录开始
 
-使用 Ubuntu 24.04 LTS（原生或 WSL2）、ROS 2 Jazzy、系统 Python 3.12、GCC/G++、CMake、colcon、ament、rosdep 和 Git。尚未安装基础工具时先看[环境配置](docs/development.md#环境配置)。图形展示使用 RViz2 和 joint_state_publisher_gui。CI 默认无图形运行。本阶段无需 Gazebo 或 ros2_control。
+使用 Ubuntu 24.04 LTS（原生或 WSL2）、ROS 2 Jazzy、系统 Python 3.12、GCC/G++、CMake、colcon、ament、rosdep 和 Git。尚未安装基础工具时先看[环境配置](docs/development.md#环境配置)。图形展示使用 RViz2 和 joint_state_publisher_gui。CI 默认无图形运行。完整测试需要 Gazebo Harmonic 和 ros_gz，使用 Jazzy 软件源安装。
 
 ```bash
 scripts/check_env.sh
@@ -28,6 +29,20 @@ scripts/setup_env.sh            # 仅核对依赖
 scripts/build.sh
 scripts/test.sh
 ```
+
+## 在 Gazebo 中观察被动运动
+
+以下三个启动命令任选一个。用 Ctrl+C 退出，等待命令返回后再切换场景或启动展示、TF 演示。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+ros2 launch embodied_simulation simulation.launch.py world:=empty_world
+ros2 launch embodied_simulation simulation.launch.py world:=indoor_room gui:=false
+ros2 launch embodied_simulation simulation.launch.py world:=manipulation_lab paused:=true
+```
+
+操作台场景可点击左下角播放键，观察机械臂下摆和两个物体落到桌面。暂停、重置、无图形验收及 DART 夹爪约束限制见[仿真指南](docs/simulation.md)。
 
 ## 展示 EmbodiedBot
 

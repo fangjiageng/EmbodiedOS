@@ -46,6 +46,7 @@ Workspace 是用一套工具构建和加载若干包的目录。Package 是带�
 | [embodied_core](../ros2_ws/src/embodied_core/CMakeLists.txt) | ament_cmake | CMake 查找依赖、指定 C++17、生成目标并安装到 `lib/embodied_core`。`BUILD_TESTING` 控制 GoogleTest 注册。`ament_package()` 注册包。 |
 | [embodied_tools](../ros2_ws/src/embodied_tools/setup.py) | ament_python | setuptools 安装模块、清单和 `resource/embodied_tools`。这个零字节文件是 ament 索引标记，删除后会影响包发现。`console_scripts` 生成调用 `main` 的命令，`setup.cfg` 指定其安装目录。 |
 | [embodied_description](../ros2_ws/src/embodied_description/CMakeLists.txt) | ament_cmake | 安装 urdf、launch、rviz 资源，注册模型、无图形启动和 TF2 集成测试。详见[建模指南](robot_description.md)。 |
+| [embodied_simulation](../ros2_ws/src/embodied_simulation/CMakeLists.txt) | ament_cmake | 安装场景、Launch、桥接配置和生成程序，串行运行[仿真验收](simulation.md)。 |
 | [embodied_interfaces](../ros2_ws/src/embodied_interfaces/CMakeLists.txt) | ament_cmake | 只注册包，无自定义消息和生成步骤。Task 07 再按实际需要引入 rosidl。 |
 
 ## 跟踪一条消息

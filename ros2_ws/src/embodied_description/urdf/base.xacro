@@ -8,6 +8,8 @@
       <child link="${corner}_wheel_link"/>
       <origin xyz="${longitudinal*wheelbase/2} ${lateral*wheel_separation/2} ${wheel_radius-base_z}"/>
       <axis xyz="0 1 0"/>
+      <!-- 模拟轮轴的微小粘性损耗，单位 N·m·s/rad。 -->
+      <xacro:if value="$(arg simulation)"><dynamics damping="0.01"/></xacro:if>
       <limit effort="8" velocity="16"/>
     </joint>
     <link name="${corner}_wheel_link">

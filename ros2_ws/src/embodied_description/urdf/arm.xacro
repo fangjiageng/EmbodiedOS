@@ -9,6 +9,10 @@
       <origin xyz="${xyz}"/>
       <axis xyz="${axis}"/>
       <limit lower="${-span}" upper="${span}" velocity="${velocity}" effort="${effort}"/>
+      <!-- 仿真粘性阻尼 N·m·s/rad，近端承载整条远端链；不施加保姿力矩。 -->
+      <xacro:if value="$(arg simulation)">
+        <dynamics damping="${[0.5, 1.8, 0.7, 0.03, 0.09, 0.01][n-1]}"/>
+      </xacro:if>
     </joint>
   </xacro:macro>
 

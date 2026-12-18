@@ -52,3 +52,5 @@ Thumbs.db
 *.pth
 *.pt
 *.ckpt
+
+.vscode
