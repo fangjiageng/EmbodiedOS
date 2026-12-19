@@ -37,6 +37,12 @@
 
   <!-- 仅物理仿真启用反馈。普通展示和 TF 演示保持原有状态来源。 -->
   <xacro:arg name="simulation" default="false"/>
+  <!-- 由仿真入口注入可选接口文件，描述包无需反向查找控制包。 -->
+  <xacro:arg name="control_file" default=""/>
+  <xacro:arg name="controllers_file" default=""/>
+  <xacro:if value="${'$(arg control_file)' != ''}">
+    <xacro:include filename="$(arg control_file)"/>
+  </xacro:if>
   <xacro:if value="$(arg simulation)">
     <gazebo>
       <self_collide>true</self_collide>

@@ -22,5 +22,5 @@ jobs:
           scripts/setup_env.sh --install
       - name: Build workspace
         run: scripts/build.sh
-      - name: Run package, TF2, headless display, Gazebo Harmonic and communication tests
+      - name: Run package, TF2, headless display, passive and controlled Gazebo, communication tests
         run: scripts/test.sh

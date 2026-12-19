@@ -93,9 +93,12 @@ if versions=$(gz sim --versions 2>/dev/null) && [[ $versions == 8.* ]]; then
 else
     echo "WARNING [仿真] 未检测到 Gazebo Sim 8"
 fi
-if ros2 pkg prefix ros2_control >/dev/null 2>&1; then
-    echo "PASS [可选] ros2_control"
-else
-    echo "WARNING [可选] 未检测到 ros2_control"
-fi
+for package in gz_ros2_control controller_manager joint_state_broadcaster diff_drive_controller \
+               joint_trajectory_controller parallel_gripper_controller ros2controlcli; do
+    if ros2 pkg prefix "$package" >/dev/null 2>&1; then
+        echo "PASS [控制] $package"
+    else
+        echo "WARNING [控制] 缺少 $package，请执行 scripts/setup_env.sh --install"
+    fi
+done
 exit "$failed"

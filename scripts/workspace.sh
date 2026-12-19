@@ -6,7 +6,7 @@ PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 readonly WS="$PROJECT_ROOT/ros2_ws"
 JAZZY_SETUP=/opt/ros/jazzy/setup.bash
 # shellcheck disable=SC2034
-readonly PACKAGES=(embodied_core embodied_description embodied_interfaces embodied_simulation embodied_tools)
+readonly PACKAGES=(embodied_control embodied_core embodied_description embodied_interfaces embodied_simulation embodied_tools)
 
 load_setup() {
     # Jazzy 和 colcon 的环境钩子会读取未定义变量，仅在加载期间关闭 nounset。

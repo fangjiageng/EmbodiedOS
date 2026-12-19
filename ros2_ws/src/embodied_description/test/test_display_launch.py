@@ -44,6 +44,8 @@ def test_headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
 
         # 等待两次不同的动态 TF 时间戳，同时检查静态链，避免仅凭进程存活判定成功。
         wheels = ('front_left', 'front_right', 'rear_left', 'rear_right')
+        # DDS 可能先送达关节消息，稍后才发现发布节点的名称。两者都就绪才验收。
+        required = {'robot_state_publisher', 'joint_state_publisher'}
         stamps = set()
         deadline = time.monotonic() + 25
         while time.monotonic() < deadline:
@@ -53,6 +55,7 @@ def test_headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
                 tool = buffer.lookup_transform('base_footprint', 'tool0', Time())
                 stamps.add(tool.header.stamp.sec * 10**9 + tool.header.stamp.nanosec)
             if (descriptions and len(states) >= 2 and len(stamps) >= 2
+                    and required <= set(node.get_node_names())
                     and all(buffer.can_transform('base_link', c + '_wheel_link', Time())
                             for c in wheels)
                     and buffer.can_transform('base_link', 'camera_optical_frame', Time())
@@ -62,7 +65,7 @@ def test_headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
             pytest.fail(f'等待模型超时，节点 {node.get_node_names()}，关节消息 {len(states)}，TF {stamps}')
 
         names = node.get_node_names()
-        assert {'robot_state_publisher', 'joint_state_publisher'} <= set(names)
+        assert required <= set(names)
         assert not {'rviz', 'rviz2'} & set(names)
         assert not {'demo_odom', 'tf_inspector', 'tf_inspector_cpp', 'point_transform'} & set(names)
         assert not buffer.can_transform('odom', 'base_footprint', Time())

@@ -2,12 +2,13 @@
 <package format="3">
   <name>embodied_simulation</name>
   <version>0.1.0</version>
-  <description>Passive four-wheel EmbodiedBot simulation in Gazebo Harmonic.</description>
+  <description>Passive and controlled four-wheel EmbodiedBot simulation in Gazebo Harmonic.</description>
   <maintainer email="maintainer@example.org">EmbodiedOS</maintainer>
   <license>All rights reserved</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>embodied_control</exec_depend>
   <exec_depend>embodied_description</exec_depend>
   <exec_depend>gz_sim_vendor</exec_depend>
   <exec_depend>gz_transport_vendor</exec_depend>
@@ -28,6 +29,8 @@
   <exec_depend>xacro</exec_depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>controller_manager_msgs</test_depend>
+  <test_depend>geometry_msgs</test_depend>
   <test_depend>python3-numpy</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>ros2param</test_depend>

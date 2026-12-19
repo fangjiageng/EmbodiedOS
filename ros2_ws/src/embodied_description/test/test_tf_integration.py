@@ -194,6 +194,15 @@ def test_demo(system, robot):
         node.create_subscription(PointStamped, topic, outputs[target].append, 10)
     pub = node.create_publisher(PointStamped, INPUT, 10)
     wait(lambda: pub.get_subscription_count() == 3)
+    # DDS 连接不保证三个转换节点各自的 TF 缓存已收到 tool0。
+    # 先用最新时刻探测端到端就绪，再单独核验指定时间戳的单次转换。
+    probe = node.create_timer(0.25, lambda: pub.publish(sample()))
+    try:
+        wait(lambda: all(outputs.values()))
+    finally:
+        node.destroy_timer(probe)
+    for messages in outputs.values():
+        messages.clear()
     state = states[-1]
     poses = fk.frames(joints, dict(zip(state.name, state.position, strict=True)))
     # 等新监听器收到动态历史，再用真实 JointState 时间作观测时刻。
@@ -202,9 +211,11 @@ def test_demo(system, robot):
     point = sample()
     point.header.stamp = states[-2].header.stamp
     pub.publish(point)
-    wait(lambda: all(outputs.values()))
+    wait(lambda: all(any(m.header.stamp == point.header.stamp for m in messages)
+                     for messages in outputs.values()))
     for target, messages in outputs.items():
-        msg = messages.pop()
+        msg = next(m for m in messages if m.header.stamp == point.header.stamp)
+        messages.clear()
         assert msg.header.frame_id == target and msg.header.stamp == point.header.stamp
         actual = [msg.point.x, msg.point.y, msg.point.z]
         ref = np.linalg.inv(poses[target]) @ poses[CAMERA] @ [0.1, 0.05, 0.8, 1]

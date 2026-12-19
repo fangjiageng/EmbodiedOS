@@ -1,6 +1,6 @@
 # Task 04 · Gazebo Harmonic 被动仿真
 
-本阶段观察重力、惯性、接触和自然消能。机器人没有驱动、制动、机械臂保姿或夹爪控制器。先看空场中的自由落地，再进入室内和工作台场景。机器人尺寸的来源见[建模指南](robot_description.md)。
+本文对应默认的 `use_control:=false`，观察重力、惯性、接触和自然消能。机器人没有驱动、制动、机械臂保姿或夹爪控制器。先看空场中的自由落地，再进入室内和工作台场景。机器人尺寸的来源见[建模指南](robot_description.md)。
 
 ## 安装与复现
 
@@ -147,8 +147,10 @@ scripts/test.sh
 | 时钟停住、桥无反馈 | 先看 stats 的 paused 和 iterations，再查世界时钟、JointStatePublisher 原生类型、桥接方向、ROS 发布者数量和 QoS。检查 bridge_joint_states、两终端隔离变量及 use_sim_time。重置后检查新时间戳 |
 | WSLg 黑屏或闪退 | 先以 gui:=false 验证服务端和桥，再看 DISPLAY、WAYLAND_DISPLAY、OpenGL 及 ~/.gz/rendering/ogre2.log。可只对本次命令加 `LIBGL_ALWAYS_SOFTWARE=1`。本次 WSLg 实际使用 Mesa llvmpipe 和 OGRE2，GUI 帧率与物理实时系数分开判断 |
 
-## 下一阶段的接口
+## 切换到受控模式
 
-Task 05 启动时传 `bridge_joint_states:=false`，由 joint_state_broadcaster 独占 /joint_states。此时若尚无控制器，只有静态 TF 和 /clock 可用。左侧为 front_left_wheel_joint、rear_left_wheel_joint，右侧为 front_right_wheel_joint、rear_right_wheel_joint。保留四路独立反馈，验证驱动、制动、原地转向、侧滑、有效轮距和里程计精度。由底盘控制器或状态估计模块择一发布 odom → base_footprint。Task 08 沿用 /clock 和 camera_optical_frame、lidar_link、imu_link，按采集时间查询 TF。
+关闭当前实例后，按[控制指南](control.md)添加 `use_control:=true`。该模式复用世界、模型、时钟桥与内部 TF，自动覆盖 `bridge_joint_states` 并关闭原关节桥，改用 joint_state_broadcaster。底盘控制器独占 odom → base_footprint。DART 的原生 mimic 限制仍在，gz_ros2_control 通过从动轴速度驱动右指，测试独立测量两个物理 Link。
+
+本页的自由下摆、被动复位和缺失重建流程只适用于被动模式。受控启动会先零指令步进以完成激活。整场重置导致模型移除时，受控实例退出，需重新启动。
 
 进一步阅读可对照 [Harmonic 安装](https://gazebosim.org/docs/harmonic/ros_installation/)、[URDF 加载](https://gazebosim.org/docs/harmonic/spawn_urdf/)、[ROS 2 桥接](https://gazebosim.org/docs/harmonic/ros2_integration/) 和 [JointStatePublisher](https://gazebosim.org/api/sim/8/classgz_1_1sim_1_1systems_1_1JointStatePublisher.html)。

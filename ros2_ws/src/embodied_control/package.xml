@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>embodied_control</name>
+  <version>0.1.0</version>
+  <description>Gazebo ros2_control bringup and supervised simulation exercises.</description>
+  <maintainer email="maintainer@example.org">EmbodiedOS</maintainer>
+  <license>All rights reserved</license>
+  <buildtool_depend>python3-setuptools</buildtool_depend>
+
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>diff_drive_controller</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>gz_ros2_control</exec_depend>
+  <exec_depend>gz_transport_vendor</exec_depend>
+  <exec_depend>gz_msgs_vendor</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>joint_trajectory_controller</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>parallel_gripper_controller</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>ros2controlcli</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_ros_py</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

@@ -36,9 +36,9 @@ EmbodiedBot 是通用移动操作机器人的参考模型。当前可以在 RViz
 
 [base.xacro](../ros2_ws/src/embodied_description/urdf/base.xacro) 中四轮关节轴均为 +Y。圆柱默认轴为 Z，外观、碰撞体和惯性系同时绕 X 旋转 −π/2，关节系保持原方向。正转时轮底相对轮心的速度为 `(0, ω, 0) × (0, 0, −r) = (−ωr, 0, 0)`，纯滚动时车体向 +X 前进。轮毂上的凸起标记仅用于观察转角。
 
-### 后续 ros2_control 关节契约
+### ros2_control 关节契约
 
-下面给出未来左右分组和几何初值，长度单位为 m。当前展示不会发送速度指令。
+下面给出[受控仿真](control.md)使用的左右分组和几何参数，长度单位为 m。当前展示不会发送速度指令。
 
 ```yaml
 left_wheel_names: [front_left_wheel_joint, rear_left_wheel_joint]
@@ -115,7 +115,7 @@ base_footprint
 
 - **URDF 零位**使上臂朝上、前臂朝前，法兰中心位于地面系 (0.25, 0, 0.505)。腕部第四轴和第六轴此时共轴。
 - **展示姿态**使用关节状态发布器的 `zeros.*` 参数，将六轴设为 (0, 0.38, −0.68, 0, 0.58, 0) rad。此时 `tool0` 约在 (0.3108, 0, 0.5337)，该点的几何雅可比矩阵秩为 6。滑块分辨率会带来微小舍入。
-- **Home Pose** 待未来控制阶段结合实际约束再选定。GUI 的 Center 返回展示姿态。
+- **受控仿真**从 URDF 零位接管，演示采用[收纳与准备姿态](control.md)。GUI 的 Center 返回展示姿态。
 
 ### 法兰和夹爪
 
@@ -123,7 +123,7 @@ base_footprint
 
 左右指的轴分别为 +Y 和 −Y，右指的 `mimic` 引用左指，倍率为 1，偏移为 0。单指位移 q 在 0 至 0.04 m 之间，速度限值 0.08 m/s，力限值 25 N。两指中心为 ±(0.006 + q)，减去 0.012 m 指宽得到净开口 2q。闭合时内侧面相接，展示时开口 52 mm，全开时 80 mm。
 
-Jazzy 的状态发布器读取 Mimic 关系。GUI 只给主动指提供滑块，`/joint_states` 中两指位置相同，TF 中两者沿反向轴运动。[Task 04 实测](simulation.md)中 DART 未建立此物理约束。Task 05 仍需单独验证控制联动。
+Jazzy 的状态发布器读取 Mimic 关系。GUI 只给主动指提供滑块，`/joint_states` 中两指位置相同，TF 中两者沿反向轴运动。[Task 04 实测](simulation.md)中 DART 未建立此物理约束。[受控模式](control.md)使用 gz_ros2_control 驱动从动轴，独立检查两侧手指的物理位姿。
 
 ### 光学坐标系
 

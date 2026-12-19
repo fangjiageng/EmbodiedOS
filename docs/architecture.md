@@ -2,7 +2,7 @@
 
 ## 当前实现
 
-工作区包含五个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
+工作区包含六个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
 
 `embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只向 ament 索引注册包，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
 
@@ -20,12 +20,15 @@
 - Gazebo 的 JointStatePublisher 经独立单向桥提供 `/joint_states`。状态发布器据此更新内部 TF。可关闭关节桥以移交反馈职责。
 - 世界位姿和地面接触保留在 Gazebo Transport，供[仿真测试](simulation.md)读取。仿真没有临时 odom、展示关节源或世界真值 TF。
 
+### 受控仿真
+
+`embodied_simulation` 依赖 `embodied_description` 和 `embodied_control`。仅在 `use_control:=true` 时传入安装后的接口宏与控制器参数。描述包保持独立，控制包只通过标准接口和 Gazebo Transport 消费反馈。演示、键盘和诊断共用控制包中的连接检查，TF 工具无需引入控制依赖。
+
+- Gazebo 插件持有唯一的 controller_manager。生成节点先检查仿真硬件，再启动广播器与三个执行控制器。详见[控制指南](control.md)。
+- 共用时钟桥，关闭 ROS 关节桥。joint_state_broadcaster 独占关节反馈，robot_state_publisher 继续维护模型内部变换。base_controller 通过四轮位置积分生成 /odom 和 odom → base_footprint。
+- 世界位姿仅作独立验收。四轮转向的侧滑会引入航向误差，后续接入外部观测时需保留测量时间和来源。
+
 ### 模型的下游依赖（规划）
-
-四轮差速滑移底盘在描述层保留四个独立轮轴。后续模块按以下边界接入。
-
-- Task 05 用 ros2_control 为左右两侧各两个关节提供速度控制，每轮独立反馈。机械臂和手指沿用现有关节名。
-- Task 08 评估滑移引入的轮式里程计误差，结合观测检查转弯时的航向偏差。
 
 MoveIt2 可从 `arm_base_link` 到 `tool0` 建立运动链，Nav2 需要底盘轮廓和 `base_footprint`、`base_link` 的约定，感知模块依据相机光学系、雷达和 IMU 安装坐标解释观测。详细尺寸和坐标见[机器人建模指南](robot_description.md)。
 

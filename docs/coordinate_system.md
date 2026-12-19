@@ -67,11 +67,11 @@ joint_state_publisher 或 joint_state_publisher_gui → /joint_states
                                                       Buffer → 查询或点转换
 ```
 
-| 边 | 当前唯一职责 | 后续接入 |
+| 边 | 当前唯一职责 | 仿真与后续接入 |
 | --- | --- | --- |
-| odom → base_footprint | 演示专用 demo_odom，用 static_transform_publisher 发固定边 | 关闭临时发布器，由里程计或状态估计模块独占动态边 |
+| odom → base_footprint | 演示专用 demo_odom，用 static_transform_publisher 发固定边 | 被动仿真无此边，[受控仿真](control.md)由 base_controller 独占动态边 |
 | 模型内 9 条 S 边 | robot_state_publisher 读取固定关节，发 /tf_static | 保持模型负责安装关系，复杂地形下重新评估地面参考 |
-| 模型内 12 条 D 边 | robot_state_publisher 根据关节值发 /tf | 将展示用关节来源替换为 joint_state_broadcaster |
+| 模型内 12 条 D 边 | robot_state_publisher 根据关节值发 /tf | 被动模式读取关节桥，受控模式读取 joint_state_broadcaster |
 | map → odom | 当前不存在 | 未来由建图或定位模块负责 |
 
 `/tf_static` 使用可靠传输和 Transient Local 持久性，发布者存活时晚加入者也能取得固定关系。`/tf` 的历史由各 Listener 自己积累。演示中两个静态发布端各有自己的子系集合。集成测试同时检查发布节点名单、每批子系、父子关系和话题。本机 Jazzy 的 rclpy 回调元数据没有提供发布端 GID，无法用它逐条认定来源，诊断时应结合启动配置。

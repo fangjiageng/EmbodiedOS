@@ -77,7 +77,7 @@ def test_missing_world(isolated, tmp_path):
 
 
 @contextmanager
-def launch(world, *args):
+def launch(world, *args, expected_error=None):
     log = Path(world + '.log')
     with log.open('w') as stream:
         proc = subprocess.Popen(LAUNCH + [f'world:={world}', *args], stdout=stream,
@@ -108,6 +108,11 @@ def launch(world, *args):
     errors = [line for line in log.read_text().splitlines()
               if ('[Err]' in line or '[ERROR]' in line or 'Traceback' in line)
               and not ('right_finger_joint' in line and 'mimic constraint' in line)]
+    if expected_error is not None:
+        # 负测只允许出现预期的单条拒绝日志，其余错误仍使测试失败。
+        expected = [line for line in errors if expected_error in line]
+        assert len(expected) == 1, errors[:3]
+        errors.remove(expected[0])
     assert not errors, errors[:3]
 
 

@@ -1,0 +1,311 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>看懂机器人运动学 · 互动图解</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f6f5ef;color:#193344;font:17px/1.85 "Microsoft YaHei",sans-serif}main{max-width:850px;margin:auto;padding:20px}header{background:#103246;color:white;padding:38px 7%;border-radius:20px}small,h3,b,summary,a{color:#006e65}header small{color:#88e5d4;letter-spacing:2px}h1{font-size:clamp(28px,5vw,46px);line-height:1.3;margin:15px 0}h2{margin-top:0;font-size:25px;line-height:1.5}h3{margin-bottom:0}p{margin:9px 0 16px}section,nav{background:white;border-radius:16px;padding:5%;margin:18px 0}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:7px}a{text-underline-offset:4px}pre,.eq{background:#edf5f4;border-left:4px solid #16877b;padding:13px;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.75 Consolas,"Microsoft YaHei",monospace}aside{background:#fff4dc;padding:14px 18px;margin:16px 0;border-radius:10px}summary,button{cursor:pointer;font-weight:bold}details{border-top:1px solid #dae2df;padding:12px 0}svg{width:100%;max-height:420px;display:block;margin:auto}label{display:flex;gap:10px;align-items:center}input{flex:1;min-width:60px;accent-color:#00796e}output{min-width:65px;text-align:right}button{background:#15546a;color:white;border:none;padding:9px 13px;border-radius:8px;margin:5px 5px 5px 0}table{border-collapse:collapse;width:100%;font-size:95%}td,th{padding:8px;border-bottom:1px solid #dfe6e5;text-align:left}th{background:#edf5f4}footer{text-align:right;font-size:14px}em{font-style:normal;color:#a94c12} @media print{body{font-size:11pt;background:white}section{padding:0;break-before:page}header{color:#193344}button,footer{display:none}pre,aside,table,svg,details{break-inside:avoid}h2,h3{break-after:avoid}svg{max-height:260px}}
+</style><style>
+body{background:#f3f5f1;font-size:17px}main{max-width:900px}header{background:linear-gradient(135deg,#102d42,#145961)}h1{margin:12px 0}nav{grid-template-columns:repeat(auto-fit,minmax(225px,1fr));font-size:15px}nav a{text-decoration:none;border-bottom:1px solid #eef1ed}section{padding:4%;box-shadow:0 4px 18px #15394b08}h2{margin:6px 0 14px}.scene{background:#f3f7f8;border-radius:15px;padding:12px}.scene svg{max-height:none}.scene label{font-size:15px;margin:8px 0}.scene button{font-size:14px;padding:8px 12px;background:white;color:#154858;border:1px solid #abc3c8}.scene button:first-child{background:#15546a;color:white}.read{background:#193d50;color:white;padding:11px 16px;border-radius:9px;margin:8px 0 0;font-size:16px}.plain{margin:18px 0;border-left:4px solid #ec9b46;padding:12px 18px;background:#fff6e7}.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-bottom:22px}.gloss div{padding:13px 16px;background:#edf6f2;border-radius:10px;font-size:16px}.gloss b{display:block}summary{padding:7px 0}small{letter-spacing:1px}svg text{font-family:"Microsoft YaHei",sans-serif}button:hover{filter:brightness(.92)}@media(max-width:560px){main{padding:7px}.scene{padding:6px}.scene label{flex-wrap:wrap}.scene label input{min-width:90px}.scene svg text{font-size:21px}body{font-size:16px}}@media print{.scene{break-inside:avoid}details{break-inside:auto}.read{color:#15394b}section{box-shadow:none}}
+</style><main><header><small>EMBODIED OS　 /　互动图解  01 — 13</small><h1>坐进小车，学运动学</h1>先猜一猜，再拖动滑块。每幅图只回答一个问题。<br>第一遍只读图和浅色卡片，推导留到想知道原因时再打开。</header><p>第一次学习，建议先玩 01–05。能用自己的话讲清楚“车往哪走，谁在看”，就可以进入下一组。之后再玩转动的书和两节机械臂。</p><nav id="nav"></nav><section><small>实验 01　 /　坐标系</small><h2>车转了，柱子去哪了？</h2><p>在地图上钉住橙色柱子。让车原地左转，盯住右图里的柱子。</p><div class="scene"><svg role="img" aria-label="车转了，柱子去哪了？" id="s图1" viewBox="0 0 640 308"></svg><label>车头朝向<input type="range" id="调1" min="0" max="180" step="1" value="0" oninput="show(1)"><output id="数1"></output></label><div id="键1"></div><div class="read" id="读1" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>同一根柱子，地图说它在东边，司机却可能说它在右边。说位置之前，先交代是谁在看。</div><div class="gloss"><div><b>地图与车体</b>地图像房间里的地砖，车体像司机手里的方向盘。车转弯时，地砖还朝着原来的方向。</div><div><b>位置和姿态</b>站在哪儿是位置，面朝哪儿是姿态。合起来就叫位姿。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>假设你站在房间上方俯视。地图向右是东，向上是北。车中心在向东 2 米、向北 1 米处，车头朝北。雷达装在车中心前方 0.3 米，朝向和车相同。雷达说“正前方 2 米有一根柱子”。该把柱子画在哪儿？</p>
+<svg id="map" viewBox="0 0 500 400" aria-label="车体、雷达和测量点的俯视图"></svg>
+<label>车头方向<input id="yaw" type="range" min="-180" max="180" value="90"><output id="yo"></output></label>
+<label>雷达测距<input id="dist" type="range" min="0.5" max="3" step=".1" value="2"><output id="do"></output></label>
+<button onclick="pose(0)">朝东</button><button onclick="pose(90)">朝北</button><button onclick="pose(180)">朝西</button><button onclick="pose(90,2)">还原</button>
+<div class="eq" id="result"></div>
+<p>先用常识算。车朝北时，0.3 米和 2 米都加到地图的北向分量，所以柱子在 <b>(2, 3.3)</b>。改成朝西，两个距离都要从东向分量扣掉。图中始终假设雷达正前方有一个测量点，因此调方向时橙点也会动。若柱子固定，雷达读数就会跟着变。</p>
+<aside>运动学研究位置、姿态和速度如何关联。问“转多少能对准柱子”属于运动学。问“需要多大电机扭矩”就进入动力学。</aside></details></section><section><small>实验 02　 /　原点与方向</small><h2>把两把尺子放到车上</h2><p>把视角从地图切到司机，再切到雷达。注意每次从哪里开始量，以及哪边算“前”。</p><div class="scene"><svg role="img" aria-label="把两把尺子放到车上" id="s图2" viewBox="0 0 640 308"></svg><label>选观察者<input type="range" id="调2" min="0" max="2" step="1" value="0" oninput="show(2)"><output id="数2"></output></label><div id="键2"></div><div class="read" id="读2" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>换一把尺子，零刻度和刻度方向都可能变。雷达比车中心靠前 30 厘米，它量到的距离就少 30 厘米。</div><div class="gloss"><div><b>右手系</b>右手拇指朝上，四指从车前卷向车左，这就是绕上方轴的正转。</div><div><b>三个自由度</b>平地上只需说清东西、南北和朝向。飞起来后还要补高度、侧倾和俯仰。</div><div><b>点和位移</b>点是地址，位移是走法。换原点会改地址，平移不改变同一段路的走法。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>伸出右手，拇指指向 +z，四指从 +x 弯向 +y。按常用 ROS 车体约定，x 朝前、y 朝左、z 朝上。从上往下看，车左转为正。本文地图恰好选东、北、上，实际地图的朝向要查项目定义。相机光学系常用 x 向右、y 向下、z 向前，别直接套用车体系。</p>
+<table><tr><th>记号</th><th>原点与轴</th><th>同一根柱子的坐标</th></tr><tr><td>M 地图</td><td>房间固定参考</td><td>(2, 3.3)</td></tr><tr><td>B 车体</td><td>车中心，前、左</td><td>(2.3, 0)</td></tr><tr><td>L 雷达</td><td>雷达中心，前、左</td><td>(2, 0)</td></tr></table>
+<p>表中恢复初始场景，只看水平面。位置回答“原点在哪”，姿态回答“各轴朝哪”，二者合称<b>位姿 pose</b>。把车看成刚体，车上两点间距恒定。平面位姿用 x、y、航向角三个独立量描述，称为 3 个自由度。空间刚体有 3 个平移和 3 个旋转自由度。</p>
+<h3>读懂后面的符号</h3>
+<p>p_B 表示点在 B 系的坐标。为节省空间，文中 (x,y) 默认竖着放，是列向量。上标 ᵀ 表示行列互换，⁻¹ 表示撤销变换。I 表示单位矩阵，乘上去原样返回。‖a‖ 表示长度。Δ 表示变化量，点上方加一点表示对时间求导，即每秒变化多快。</p>
+<p>整圈 360° 对应 2π 弧度，因为单位圆周长是 2π。角度乘 π/180 得到弧度。单位圆上从 +x 转 θ 后，终点横坐标叫 cos θ，纵坐标叫 sin θ。90° 时分别为 0、1。这就是三角函数在旋转里出现的原因。</p>
+<details><summary>车有四个轮子，为什么平面位姿只有三个数？</summary>位姿只描述车身。车轮自身转角可以另外记录。普通差速车可以通过先转再走到达侧方，却不能在不打滑时瞬间横移。能描述的位置和此刻能执行的速度是两件事。</details></details></section><section><small>实验 03　 /　点乘与叉乘</small><h2>目标在前面，还是在左边？</h2><p>想象一盏灯从上方照下来。拖动目标，看它在车头方向留下多长的影子，再观察它落在车的哪一侧。</p><div class="scene"><svg role="img" aria-label="目标在前面，还是在左边？" id="s图3" viewBox="0 0 640 308"></svg><label>目标方位<input type="range" id="调3" min="-180" max="180" step="1" value="53" oninput="show(3)"><output id="数3"></output></label><div id="键3"></div><div class="read" id="读3" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>点乘帮你量“顺着我的方向有多远”。平面上看叉乘的上下方向，就知道该往左还是往右。</div><div class="gloss"><div><b>向量</b>从车画到目标的一根箭头，长度是距离，箭头尖告诉你方向。</div><div><b>点乘</b>车头箭头长度为 1 时，影子落在身前得正数，落在身后得负数。</div><div><b>叉乘</b>车前叉乘目标方向，结果朝上表示偏左，朝下表示偏右。结果为零还得看目标在正前还是正后。</div><div><b>atan2</b>把左右偏差和前后距离一起交给它，就能分清四个象限。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>从车到目标的箭头 d = 目标位置 − 车的位置。两点必须先放进同一坐标系。假设车朝东，目标在车前 3 米、左 4 米，d = (3,4,0)。由勾股定理，距离是 5 米。除以长度得到只保留方向的单位向量 (0.6,0.8,0)。零向量没有确定方向。</p>
+<h3>点乘 · 沿着车头还差多少？</h3>
+<pre>a·b = aₓbₓ + aᵧbᵧ + a_z b_z
+    = ‖a‖ ‖b‖ cos θ</pre>
+<p>把目标垂直投到车头直线上，就像看影子。车头单位向量 f = (1,0,0)，所以 f·d = 3 米。正数在前，负数在后，零表示垂直或有零向量。若 f 不够单位长度，投影长度还要除以 ‖f‖。</p>
+<details><summary>两种写法为什么一样？</summary>分别按坐标和三角形余弦定理计算 ‖a−b‖²。前者是 ‖a‖²+‖b‖²−2Σaᵢbᵢ，后者是 ‖a‖²+‖b‖²−2‖a‖‖b‖cos θ。相同的项消掉，就得到点乘公式。</details>
+<h3>叉乘 × 目标偏左还是偏右？</h3>
+<pre>a×b = (aᵧb_z − a_z bᵧ,
+       a_z bₓ − aₓb_z,
+       aₓbᵧ − aᵧbₓ)</pre>
+<p>两个向量张开一个平行四边形，底乘高为 ‖a‖‖b‖sin θ。叉乘用一根垂直于这个面的箭头记录面积，方向按右手从 a 卷向 b。交换次序会翻转方向。平行时面积为零。记住 x×y=z、y×z=x、z×x=y，按分量展开就得到上式。</p>
+<p>这里 f×d = (0,0,4)，朝上意味着目标在左。平面中取叉乘的 z 分量和点乘，就同时知道了正弦与余弦的比例，能区分前后左右。</p>
+<pre>转向角 = atan2((f×d)_z, f·d)
+       = atan2(4,3) ≈ +53.13°</pre>
+<p>atan2 先填纵分量，再填横分量，能识别象限。目标已在车中心时不用算朝向。正后方左右转都可行。三维场景若只求航向，先投影到水平面。</p>
+<aside>点乘的结果是一个数。叉乘的结果是向量。逐元素相乘 (1,2) 和 (3,4) 会得到 (3,8)，点乘则得到 11。NumPy 中一维数组用 @ 做点乘，用 * 做逐元素乘法。</aside></details></section><section><small>实验 04　 /　旋转矩阵</small><h2>把“前两步，左一步”画出来</h2><p>绿色箭头走两格，再沿蓝色箭头走一格。拖动车头，观察两段路怎样一起转动。</p><div class="scene"><svg role="img" aria-label="把“前两步，左一步”画出来" id="s图4" viewBox="0 0 640 308"></svg><label>转动车身<input type="range" id="调4" min="-180" max="180" step="1" value="0" oninput="show(4)"><output id="数4"></output></label><div id="键4"></div><div class="read" id="读4" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>把车前和车左这两根单位箭头的新方向记下来，就有了旋转矩阵的两列。任意一段路都能靠这两根箭头拼出来。</div><div class="gloss"><div><b>矩阵乘法</b>一列对应一根新轴。输入中的数字告诉你沿各轴分别走几步。</div><div><b>主动和被动</b>把杯子转向左是主动旋转。杯子不动，你自己向左转，杯子在眼里就向右了。</div><div><b>逆与转置</b>撤销纯旋转只要反着转。对旋转矩阵，交换行和列就能做到。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>车头与地图 +x 夹角为 θ。把车的两个单位轴画在地图上。车头就是单位圆上的 (cos θ, sin θ)。车左方向比它多转 90°，得到 (−sin θ, cos θ)。把两根箭头并排放，就是旋转矩阵。</p>
+<pre>          车前    车左
+R_MB = ⎡ cosθ   −sinθ ⎤  地图 x
+       ⎣ sinθ    cosθ ⎦  地图 y
+
+R_MB (u,v)ᵀ = u × 第一列 + v × 第二列
+            = (u cosθ − v sinθ, u sinθ + v cosθ)ᵀ</pre>
+<p>这就是矩阵乘法的几何意义。车前走 u，车左走 v，把两段位移加起来。按行看，每个结果又是矩阵的一行与输入列向量的点乘。矩阵乘矩阵时，对右边的每一列重复同样的操作。</p>
+<p>取 θ = 90°，车前 2 米、左 1 米变为地图位移 (−1,2)。若求目标位置，再加车中心 (2,1)，得到 (1,3)。</p>
+<h3>同一个矩阵的两种读法</h3>
+<p><b>主动旋转</b>　在同一张地图中，把向东的箭头真的左转 90°，它变成向北。<br><b>被动换坐标</b>　保持箭头朝东，让观察者左转 90°，从新视角看箭头朝右，坐标变成 (0,−1)。观察者转 +θ，旧分量换到新轴用 −θ。</p>
+<p>R_MB 的列是 B 的各轴用 M 表示的结果，因此它把 B 分量送到 M。反过来把 M 中的箭头分别投影到车前和车左，等于用原矩阵的列作为行。</p>
+<pre>R_BM = R_MBᵀ = R_MB⁻¹
+RᵀR = I，det R = +1</pre>
+<p>各列长度为 1、互相垂直，所以点乘表是单位阵。行列式 det 表示带方向的面积或体积缩放。纯旋转保持大小和左右手性，镜像反射的 det 为 −1，需要排除。</p>
+<details><summary>三维旋转为什么只有三个独立量？</summary>第一根单位轴在球面上选方向，用两个角就够了。第二根轴必须垂直于第一根，只能在一个圆上再选一个角。第三根由前两根叉乘确定。九个矩阵元素里只有三个自由度。</details></details></section><section><small>实验 05　 /　左乘和右乘</small><h2>“向前一米”听谁的？</h2><p>两台车都从灰点出发。左边听地图的，沿地图 +x 走。右边听司机的，沿车头走。把车头从 0° 转到 90°。</p><div class="scene"><svg role="img" aria-label="“向前一米”听谁的？" id="s图5" viewBox="0 0 640 308"></svg><label>出发朝向<input type="range" id="调5" min="-180" max="180" step="1" value="90" oninput="show(5)"><output id="数5"></output></label><div id="键5"></div><div class="read" id="读5" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>本文把坐标竖着写，车的位姿把车内坐标换到地图。给这个位姿加动作时，左乘看地图的轴，右乘看车自己的轴。</div><div class="gloss"><div><b>齐次坐标</b>多添的一格像平移开关。点填 1，跟着原点搬家。方向填 0，只跟着轴转。</div><div><b>变换链</b>先从雷达换到车，再从车换到地图。写成连乘时，离输入最近的那一步先做。</div><div><b>逆变换</b>撤销“先转再搬”，先搬回来，再反着转。</div><div><b>左乘右乘</b>纯旋转也有区别。地图原点像广场中心，车体原点像车底转盘，绕这两处转通常走出不同的圆。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>统一约定 <b>T_AB 把 B 中的坐标变到 A</b>，也描述 B 在 A 中的位姿。t_AB 是从 A 原点指向 B 原点的箭头，用 A 的轴表示。先把 B 里的偏移转到 A，再加上 B 原点的位置。</p>
+<pre>p_A = R_AB p_B + t_AB</pre>
+<p>普通矩阵乘零向量永远得零，无法把原点搬走。给坐标多添一格 1，专门去乘平移列，就能把加法放进一次矩阵乘法。这一格叫齐次分量。</p>
+<pre>⎡ R_AB  t_AB ⎤ ⎡ p_B ⎤   ⎡ R_AB p_B + t_AB ⎤
+⎣  0      1  ⎦ ⎣  1  ⎦ = ⎣        1         ⎦</pre>
+<p>二维用 3×3，三维用 4×4。点末尾填 1，自由向量末尾填 0，因为两个点相减，最后的 1−1 也等于 0。因此搬动车体会改变雷达的位置，平移本身不会改变光束方向。</p>
+<h3>把第一节的答案用矩阵算一遍</h3>
+<pre>       ⎡ 0 −1  2 ⎤         ⎡ 1  0  0.3 ⎤
+T_MB = ⎢ 1  0  1 ⎥  T_BL = ⎢ 0  1   0  ⎥
+       ⎣ 0  0  1 ⎦         ⎣ 0  0   1  ⎦
+
+p_M = T_MB T_BL p_L       （这里都用齐次点）
+    = T_MB (2.3, 0, 1)ᵀ
+    = (2, 3.3, 1)ᵀ</pre>
+<p>从右往左读。L 先到 B，B 再到 M。相邻的 B 接上了，所以 T_ML = T_MB T_BL。若拆开计算，R_ML = R_MB R_BL，t_ML = t_MB + R_MB t_BL。雷达的安装偏移也要随车转。</p>
+<h3>怎样把地图中的柱子换回车体？</h3>
+<pre>p_B = R_MBᵀ (p_M − t_MB)
+T_BM 的旋转块是 R_MBᵀ，平移块是 −R_MBᵀ t_MB</pre>
+<p>先减车中心得 (0,2.3)，再顺时针转 90° 得 (2.3,0)。减雷达安装偏移就回到 (2,0)。整块齐次矩阵不能直接转置求逆。</p>
+<h3>实验 A　给当前位姿再乘一次平移</h3>
+<p>起点仍是 (2,1)。让 Δ 表示沿其所用坐标系的 +x 平移 1 米。先猜哪种乘法能让车沿车头走。</p>
+<label>当前航向<input id="head" type="range" min="-180" max="180" value="90"><output id="ho"></output></label><pre id="lr"></pre>
+<p>展开可见，左乘 ΔT 的新位置是 t+d，右乘 TΔ 的新位置是 t+Rd。这里的左右指增量写在当前位姿哪一侧。两式中 d 的数字相同，参考轴不同。</p>
+<aside>把 Δ 换成纯旋转再猜一次。左乘绕地图原点转 90°，车中心 (2,1) 会到 (−1,2)。右乘绕车体原点转，中心仍在 (2,1)。若想左乘又绕指定点 c 转，需要先减 c、旋转、再加 c。</aside>
+<details><summary>同一次运动能分别写成左乘和右乘吗？</summary>可以。令 Δ_M T = T Δ_B，右侧同时乘 T⁻¹ 就得到 Δ_M = T Δ_B T⁻¹。两侧应当换用对应的增量。换成行向量或反方向定义时，要重新检查乘法顺序。</details></details></section><section><small>实验 06　 /　欧拉角</small><h2>拿一本书试试旋转顺序</h2><p>把带橙色书签的一端当作书的前方。两边都绕固定轴转两次。按“下一步”看书签最后指向哪里。</p><div class="scene"><svg role="img" aria-label="拿一本书试试旋转顺序" id="s图6" viewBox="0 0 640 308"></svg><label>动作进度<input type="range" id="调6" min="0" max="180" step="1" value="0" oninput="show(6)"><output id="数6"></output></label><div id="键6"></div><div class="read" id="读6" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>三个角像三条转动指令。先后顺序和轴是否跟着物体转，都是指令的一部分。</div><div class="gloss"><div><b>横滚俯仰偏航</b>想象飞机歪翅膀、点头、左右转头，分别对应绕 x、y、z 转。</div><div><b>内旋外旋</b>轴贴在书上会跟着书动，叫内旋。轴钉在桌上一直不动，叫外旋。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>想象给车装一个能自由转动的相机。绕 x 转叫横滚 roll，像左右侧倾。绕 y 转叫俯仰 pitch。绕 z 转叫偏航 yaw，像平地转弯。按照本文前、左、上的右手约定，正俯仰把车头转向下方。</p>
+<p>绕哪个轴，那个方向就不动，另外两维做平面旋转。下面 c 和 s 表示各自角度的 cos 和 sin。</p>
+<pre>     ⎡1  0  0⎤       ⎡ c 0 s⎤       ⎡c −s 0⎤
+Rx = ⎢0  c −s⎥  Ry = ⎢ 0 1 0⎥  Rz = ⎢s  c 0⎥
+     ⎣0  s  c⎦       ⎣−s 0 c⎦       ⎣0  0 1⎦</pre>
+<p>试着把朝前的箭头先绕固定 x 转 90°，再绕固定 z 转 90°，结果朝左。反过来先转到左，再绕 x 转，就会朝上。三维旋转一般不能交换次序。</p>
+<div class="eq">本文固定采用 R = Rz(ψ) Ry(θ) Rx(φ)<br>ψ 是 yaw，θ 是 pitch，φ 是 roll。</div>
+<p><b>外旋</b>用固定轴，按时间先 x、再 y、最后 z，每一步左乘。<b>内旋</b>用随物体转动的轴，先自身 z、再新 y、最后新 x，每一步右乘。从相同的初始对齐姿态出发，这两套描述给出上面同一个矩阵。</p>
+<p>工程上常把这种三轴各用一次的 Tait–Bryan 角也叫欧拉角。严格的经典欧拉角还包括 ZXZ 等首尾同轴的序列。交流时要写清轴序、内外旋、单位和角度对应关系。</p>
+<details><summary>从矩阵里怎样读回三个角？</summary>矩阵下标从 1 开始。第一列是 (cosψ cosθ, sinψ cosθ, −sinθ)，第三行后两项是 cosθ sinφ 和 cosθ cosφ。选 θ 在 (−90°,90°) 内，就能用 θ=asin(−R₃₁)，ψ=atan2(R₂₁,R₁₁)，φ=atan2(R₃₂,R₃₃)。当 cosθ 为零，两组 atan2 都收到了 (0,0)。下一节亲手试一试。</details></details></section><section><small>实验 07　 /　万向锁</small><h2>两个旋钮什么时候变成一个？</h2><p>左边保持偏航 30°、横滚 10°，右边两个角都多 30°。把俯仰推到 90°，看两本书能否完全重合。</p><div class="scene"><svg role="img" aria-label="两个旋钮什么时候变成一个？" id="s图7" viewBox="0 0 640 308"></svg><label>共同俯仰<input type="range" id="调7" min="0" max="90" step="1" value="30" oninput="show(7)"><output id="数7"></output></label><div id="键7"></div><div class="read" id="读7" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>当偏航轴和横滚轴排成一条线，两只手拧出的效果会抵消。只看最后的姿态，就分不清各自拧了多少。</div><div class="gloss"><div><b>万向锁</b>这里选用 ZYX 顺序。正好俯仰 90° 时，只剩偏航减横滚的差值能被看出来。</div><div><b>姿态奇异性</b>物体仍能向任意方向转，出问题的是这套用三个角描述姿态的方法。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>把外层偏航轴想成竖直的杆，内层横滚轴想成穿过车头的杆。俯仰到 +90° 时，车头朝下，两根杆在同一直线上，方向相反。增加偏航和增加横滚可以互相抵消。</p>
+<label>偏航 ψ<input type="range" id="z" min="-180" max="180" value="30"><output id="zo"></output></label>
+<label>俯仰 θ<input type="range" id="y" min="-90" max="90" value="90"><output id="yto"></output></label>
+<label>横滚 φ<input type="range" id="x" min="-180" max="180" value="10"><output id="xo"></output></label>
+<button onclick="angles(30,90,10)">A · 30 / 90 / 10</button><button onclick="angles(60,90,40)">B · 60 / 90 / 40</button><button onclick="angles(30,45,10)">C · 30 / 45 / 10</button>
+<pre id="rot"></pre>
+<p>切换 A、B，观察矩阵的九个数。两组角度都满足 ψ−φ=20°。把 θ=90° 代入上一节的乘积，就只剩一个角差 δ=ψ−φ。</p>
+<pre>    ⎡ 0  −sinδ   cosδ ⎤
+R = ⎢ 0   cosδ   sinδ ⎥
+    ⎣−1    0      0   ⎦</pre>
+<p>再点 C，把偏航和横滚各增 30°，这次矩阵会变。接近锁点时，微小的姿态噪声也可能让读出的两个角剧烈跳动。在 −90° 时起作用的是角度之和。</p>
+<aside>刚体依旧可以自由旋转。失去的是这套角度在该处独立描述三个转动方向的能力。换成单位四元数可以连续更新姿态，转回同一套欧拉角时仍会遇到此问题。真实机械云台的轴重合还涉及硬件，修改数据格式不能改变轴的位置。</aside></details></section><section><small>实验 08　 /　轴角与旋转向量</small><h2>绕着一根签子转</h2><p>想象用一根紫色竹签穿过书的中心。转动书，观察橙色书签沿什么轨迹走。可以换一根斜着的轴。</p><div class="scene"><svg role="img" aria-label="绕着一根签子转" id="s图8" viewBox="0 0 640 308"></svg><label>旋转角度<input type="range" id="调8" min="0" max="360" step="1" value="60" oninput="show(8)"><output id="数8"></output></label><div id="键8"></div><div class="read" id="读8" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>轴告诉你绕哪里转，角度告诉你转多少。把轴画成箭头，再用箭头长度记录弧度，就得到旋转向量。</div><div class="gloss"><div><b>轴角</b>右手握住轴，拇指沿轴，四指弯向就是正转方向。</div><div><b>罗德里格斯公式</b>把箭头拆成沿签子和垂直签子的两段。沿签子的留着，垂直的那段在圆盘里转，再把它们拼回去。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>拿起一本书，保持中心不动，随便转几下。只看起点和终点，总能找到一根过中心的轴，围着它一次转到终点。这是空间旋转的轴角表示。单位轴 n 给方向，角度 α 给转量。把它们合在一起得到旋转向量 ϕ = αn，长度为 |α|，通常用弧度。</p>
+<p>绕 z 左转 90° 的旋转向量是 (0,0,π/2)。向量 (0.1,0.2,0) 表示绕一根斜轴转约 0.224 弧度。它的三个分量不能直接当作依次执行的欧拉角。</p>
+<h3>为什么叉乘会出现在旋转公式里？</h3>
+<p>把一根箭头 v 拆成沿轴的 v∥ = n(n·v) 和垂直轴的 v⊥ = v−v∥。沿轴那截不动。剩下的那截在圆盘里画圆。圆盘上的另一个垂直方向恰好是 n×v，长度与 v⊥ 相同。</p>
+<pre>Rv = v∥ + cosα v⊥ + sinα (n×v)
+   = cosα v + (1−cosα)n(n·v) + sinα(n×v)</pre>
+<p>这就是罗德里格斯公式。让 n 为 z 轴，v 为 x 轴，得到 (cosα,sinα,0)，正好回到第四节。角度为零时轴可以任取，转 180° 时反向轴也给出相同结果。</p></details></section><section><small>实验 09　 /　四元数</small><h2>为什么车转一圈，四元数才走半圈？</h2><p>这里限定绕竖直轴转。左边看车头，右边看四元数的两个有效分量。依次点 0°、360°、720°。</p><div class="scene"><svg role="img" aria-label="为什么车转一圈，四元数才走半圈？" id="s图9" viewBox="0 0 640 308"></svg><label>车头累计转角<input type="range" id="调9" min="0" max="720" step="1" value="90" oninput="show(9)"><output id="数9"></output></label><div id="键9"></div><div class="read" id="读9" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>右边的指针走半圈，左边的车刚好走整圈。指针落在相反的位置，车却朝向相同。这就是 q 和 −q 代表同一姿态。</div><div class="gloss"><div><b>单位四元数</b>四个数共同记录姿态，平方和固定为 1，因此只有三个独立自由度。</div><div><b>半角</b>四元数夹着向量从两边一起作用。展开后出现两倍角，所以存进去时先把角度减半。</div><div><b>插值</b>从 179° 到 −179° 可以只走 2°。球面插值能让姿态沿短弧平稳过渡。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>沿用上一节的轴和角。用一个标量记录余弦，另外三个数沿旋转轴记录正弦。本文推导采用标量在前的 Hamilton 约定。</p>
+<pre>q = (w,u) = (cos(α/2), n sin(α/2))
+w² + x² + y² + z² = 1，u = (x,y,z)</pre>
+<p>四个分量受一个单位长度条件约束，仍只有三个自由度。无旋转是 (1,0,0,0)。绕 z 左转 90° 是 (0.7071,0,0,0.7071)。写入常见 ROS 消息字段 (x,y,z,w) 时，顺序是 (0,0,0.7071,0.7071)。</p>
+<h3>半角从哪里来？</h3>
+<p>把空间箭头 v 临时写成纯四元数 (0,v)。旋转时左右各乘一次，右边用逆。单位四元数的逆只需把向量部分变号。</p>
+<pre>(0,v′) = q ⊗ (0,v) ⊗ q⁻¹
+(a,u) ⊗ (b,v) = (ab−u·v, av+bu+u×v)</pre>
+<p>假设先用未知角 β 写 q=(cosβ,n sinβ)。把乘法展开，垂直于轴的那部分得到两个系数 cos²β−sin²β 和 2sinβ cosβ。它们正好是 cos(2β) 和 sin(2β)。实际转了两倍，所以想转 α 就要填 α/2。</p>
+<details><summary>怎样从四元数得到旋转矩阵？</summary>对单位 q，展开上式得到 v′=v+2w(u×v)+2u×(u×v)。依次代入三个单位轴，输出的三根箭头就是矩阵的三列。反过来，若已有轴角，直接用半角式。由单位 q 恢复短旋转可先选 w≥0，再用 α=2 atan2(‖u‖,w)，n=u/‖u‖。当 u 为零时直接返回零旋转向量。</details>
+<h3>工程里记这四件事</h3>
+<ul><li>q 和 −q 表示同一姿态。夹在两边的两个负号抵消了。比较姿态时，可用单位四元数的夹角误差 2 acos(min(1,|q₁·q₂|))。</li><li>连续执行 q₁ 再 q₂，若都绕固定轴主动旋转，合成为 q₂ ⊗ q₁。不要逐元素相乘。</li><li>浮点误差会使长度偏离 1，更新后按需归一化。全零四元数无效。</li><li>在两个姿态间平滑过渡可以用 SLERP 球面线性插值。若两端点乘为负，先将一个整体变号，避免绕远。例如从 +179° 到 −179°，短路只差 2°。</li></ul>
+<aside>调试时读欧拉角，变换点云时用矩阵，传输和插值时常用单位四元数，描述局部旋转误差时用旋转向量。它们描述的可以是同一个姿态。四元数本身不含位置。</aside></details></section><section><small>实验 10　 /　李群与李代数</small><h2>怎样沿着弯曲的方向更新？</h2><p>把所有合法的平面朝向画成一个圆，从朝右出发。蓝线沿切线直走，绿点沿圆转。先试 5°，再试 90°。</p><div class="scene"><svg role="img" aria-label="怎样沿着弯曲的方向更新？" id="s图10" viewBox="0 0 640 308"></svg><label>想转的角度<input type="range" id="调10" min="0" max="110" step="1" value="20" oninput="show(10)"><output id="数10"></output></label><div id="键10"></div><div class="read" id="读10" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>可以在平直的刻度尺上算“要改多少”，再把这个量换成圆上的转动。直接沿切线走远，就会偏离合法朝向。</div><div class="gloss"><div><b>李群</b>把所有合法姿态收在一起。可以连续转动、接着再转，也能撤销。圆是最容易画出的例子。</div><div><b>李代数</b>在“不转”的位置画切线，用切线上的数记录变化。三维时用三个数记录旋转方向和大小。</div><div><b>帽子算子</b>把三个数重新排成一个矩阵，以后乘向量就能做叉乘。</div><div><b>Exp 和 Log</b>Exp 把计划的转量变成一次合法旋转。Log 从相对姿态读回一份转量，通常取较短的那条路。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>定位程序估计车头朝向 30°，陀螺仪又测到左转 2°。平面里加一下就行。现在把车开上斜坡，三个轴会跟着车变，直接把三个欧拉角逐项相加通常会出错。那能直接给矩阵加一个数值修正吗？</p>
+<p>试着把平面 0° 和 180° 的矩阵取平均。(I + (−I))/2 得到零矩阵，把所有箭头压成零。旋转矩阵有约束，普通加法没有保证。</p>
+<h3>李群存放合法的变换</h3>
+<p>两次旋转接起来仍是旋转，有不动的 I，有撤销操作 R⁻¹，三次连乘可以改变括号。这四条叫封闭性、单位元、逆元和结合律。再加上群本身具有光滑的几何结构，乘法和求逆也光滑，就得到李群。可以想象沿着一个圆连续移动，始终留在圆上。</p>
+<table><tr><th>群</th><th>记录什么</th><th>自由度</th><th>对应李代数</th></tr><tr><td>SO(2)</td><td>平面朝向</td><td>1</td><td>so(2)</td></tr><tr><td>SE(2)</td><td>平面位置和朝向</td><td>3</td><td>se(2)</td></tr><tr><td>SO(3)</td><td>空间姿态</td><td>3</td><td>so(3)</td></tr><tr><td>SE(3)</td><td>空间位置和姿态</td><td>6</td><td>se(3)</td></tr></table>
+<p>SO 指特殊正交群，正交对应 RᵀR=I，特殊指 det=+1。SE 指特殊欧氏群，允许在旋转之外再平移。括号里的数字是所在空间的维数。</p>
+<h3>李代数描述从单位元出发的变化方向</h3>
+<p>圆上的点可表示当前朝向，圆上某点的切线表示此刻能往哪动。选“不转”的位置作统一出发点，这里的切空间配上李括号就是李代数。矩阵群的李括号 [A,B]=AB−BA，反映次序对局部运动的影响。初学先掌握切向量和更新即可。</p>
+<p>为什么 so(3) 中的矩阵是反对称的？让 R 从 I 出发，极短时间 h 后写成 I+hA。代入 RᵀR=I，忽略 h² 后得到 Aᵀ+A=0。这样的矩阵只需要三个数。</p>
+<pre>       ⎡ 0  −c   b⎤
+ϕ^  =  ⎢ c   0  −a⎥   ϕ = (a,b,c)
+       ⎣−b   a   0⎦
+ϕ^ v = ϕ × v</pre>
+<p>帽子 hat 把三维向量排成这个叉乘矩阵，vee 把它取回来。原来第三节算转向的叉乘也是描述瞬时旋转的工具。</p>
+<h3>Exp 把变化变成旋转，Log 反过来</h3>
+<p>把转动切成 N 个极小步，每步近似 I+ϕ^/N，乘 N 次并取极限，就是矩阵指数 exp(ϕ^)。下面简写为 Exp(ϕ)。它把切向量送回合法的旋转矩阵。</p>
+<pre>Exp(αn) = I + sinα n^ + (1−cosα)(n^)²
+Log(R) = 对应的一支旋转向量</pre>
+<p>第一行正是第八节的公式，因为 n×(n×v)=n(n·v)−v。Log 通常挑转角不超过 π 的分支，180° 处轴符号不唯一。二者局部互逆。Exp 可以表示大旋转，只有 I+ϕ^ 这种近似才要求很小。</p>
+<aside>例子｜估计航向 +179°，目标 −179°。先求相对旋转 R估ᵀ R目标，再取 Log 得局部误差 (0,0,0.0349) 弧度。若只修正一半，右乘 Exp(误差/2)，朝向来到 180°。这就是“算误差、缩小误差、更新姿态”的一次迭代。</aside>
+<details><summary>扩展到 SE(3) 时，六个数是什么？</summary>本文约定 ξ=(ρ,ϕ)，先线性部分后角度部分。ξ^ 上面两块为 ϕ^ 和 ρ，最后一行全零。exp(ξ^) 得到齐次变换，旋转块为 Exp(ϕ)，平移块为 Jₗ(ϕ)ρ。Jₗ 表示 SO(3) 左雅可比，可理解为在整个转动中累加不断转向的平移。纯平移时它是 I，边走边转时平移通常不直接等于 ρ。不同教材也有角度排在前面的约定。</details></details></section><section><small>实验 11　 /　底盘里程计</small><h2>让左右车轮跑得不一样快</h2><p>车从下方出发，朝上走 2 秒。左轮固定为 0.4 米/秒。先让两侧一样快，再加快右轮。</p><div class="scene"><svg role="img" aria-label="让左右车轮跑得不一样快" id="s图11" viewBox="0 0 640 308"></svg><label>右侧速度<input type="range" id="调11" min="-0.4" max="0.8" step="0.1" value="0.4" oninput="show(11)"><output id="数11"></output></label><div id="键11"></div><div class="read" id="读11" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>右边走得多，车头就向左偏。一路记下走了多远、转了多少，就能估算车现在的位置。</div><div class="gloss"><div><b>差速运动</b>直行看两侧平均速度，转弯看两侧速度差。这里假设等效轮距 0.4 米。</div><div><b>里程计</b>像闭眼数步子，短时间很有用。打滑时轮子转了，车未必走了那么远，误差会积累。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>先确认车轮结构。左右两侧分别驱动、靠两侧速度差转向的四轮车，可以用等效差速模型入门。四轮滑移转向在弯道上通常会侧滑，有效轮距需要实测标定。以下参数仅作练习。</p>
+<p>轮半径 r，轮子每秒转 Ω 弧度，轮缘每秒走过的弧长为 rΩ。得到左右两侧等效线速度 vL 和 vR。车中心在两侧中间，取平均。转弯时外轮比内轮多走的距离恰好是轮距 b 乘以转过的角度，因为两条圆弧的半径相差 b。</p>
+<pre>v = (vR + vL)/2       ω = (vR − vL)/b
+vL = v − bω/2         vR = v + bω/2
+地图速度 = (v cosθ, v sinθ)    航向变化率 = ω</pre>
+<p>上行从轮速推车速，下行从期望车速反算轮速。若短时间内速度恒定，转角 Δθ=ωΔt。直行时距离 vΔt，转弯时半径为 v/ω。画一段圆弧，起点朝 +x，就得到车体局部位移。</p>
+<pre>Δx = (v/ω) sinΔθ
+Δy = (v/ω) (1−cosΔθ)</pre>
+<label>左侧 m/s<input id="vl" type="range" min="-1" max="1" step=".1" value=".4"><output id="lo"></output></label>
+<label>右侧 m/s<input id="vr" type="range" min="-1" max="1" step=".1" value=".6"><output id="ro"></output></label>
+<button onclick="wheels(.5,.5)">直行</button><button onclick="wheels(.4,.6)">左转</button><button onclick="wheels(-.3,.3)">原地转</button>
+<pre id="odo"></pre>
+<p>轮距取 0.4 米。默认一秒转 0.5 弧度，沿弧走 0.5 米，局部终点约 (0.479,0.122)。车若起初朝北，把这段位移旋转 90°，再加到 (2,1)，得到 (1.878,1.479)。这就是 T新 = T旧 ΔT车。不断重复就是轮式里程计，打滑和轮径误差也会不断积累。</p>
+<aside>若是前轮转向的阿克曼车，简化自行车模型常用 ω=v tanδ/L，其中 δ 是等效前轮转角，L 是轴距。麦克纳姆轮可产生侧向速度，需要按辊子布局建立轮速映射。只知道“四轮”无法确定模型。</aside></details></section><section><small>实验 12　 /　正逆运动学与雅可比</small><h2>两节机械臂能碰到哪里？</h2><p>深绿色是手臂，橙点是手。把肘关节慢慢伸直，看两根紫色速度箭头怎样变得平行。</p><div class="scene"><svg role="img" aria-label="两节机械臂能碰到哪里？" id="s图12" viewBox="0 0 640 308"></svg><label>肘关节<input type="range" id="调12" min="-120" max="120" step="1" value="75" oninput="show(12)"><output id="数12"></output></label><div id="键12"></div><div class="read" id="读12" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>正算是给角度找手的位置，反算是给目标找角度。雅可比告诉你，此刻动一个关节，手会往哪走。</div><div class="gloss"><div><b>正运动学</b>顺着手臂从肩量到肘、再量到手。</div><div><b>逆运动学</b>同一个目标可能肘朝上也够得到，肘朝下也够得到。太远时哪种姿势都不行。</div><div><b>雅可比</b>紫色箭头分别表示单独转肩或转肘时手的瞬时速度，两根箭头的贡献可以相加。</div><div><b>机构奇异</b>手臂伸直后，两个关节都只能瞬间把手带向侧面。想缩回来，得先弯肘。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>设想车上装了两根在水平面转动的连杆，长度 l₁、l₂。第一关节相对底座转 q₁，第二关节相对第一杆转 q₂。第二杆在底座看来已经转了 q₁+q₂。把两段箭头相加，就得到末端位置。</p>
+<pre>x = l₁ cos q₁ + l₂ cos(q₁+q₂)
+y = l₁ sin q₁ + l₂ sin(q₁+q₂)</pre>
+<p><b>正运动学 FK</b> 已知关节求末端。两杆各 1 米，q₁=0°、q₂=90°，手在 (1,1)。多关节时沿关节依次乘齐次矩阵。若 A 是臂座、E 是夹爪，则 T_ME=T_MB T_BA T_AE，和雷达变换链完全同理。</p>
+<p><b>逆运动学 IK</b> 已知目标反求关节。只要求位置 (1,1)，还可以让 q₁=90°、q₂=−90°。目标 (3,0) 则够不到。实际还要筛掉超关节限位和碰撞的解。</p>
+<details><summary>逆运动学如何从三角形算出来？</summary>将上面两式平方相加，得到 x²+y²=l₁²+l₂²+2l₁l₂ cos q₂。解出 cos q₂，若绝对值大于 1 则不可达。取 q₂=±acos(该值)，再用目标方向减去两杆合成箭头相对第一杆的偏角，得到 q₁=atan2(y,x)−atan2(l₂ sin q₂,l₁+l₂ cos q₂)。若两杆等长且完全折回原点，第一关节角不唯一。</details>
+<h3>雅可比矩阵 J 是速度的换算表</h3>
+<p>让一个关节以每秒 1 弧度旋转，其余不动，观察末端往哪里走，这就是 J 的一列。原理是绕轴转动的点沿圆的切线运动，速度等于角速度向量叉乘从轴到点的位移。把各关节的贡献相加，就得到末端速度。</p>
+<pre>末端速度 = J(q) × 关节速度列向量  （矩阵乘法）
+在 (1,1) 的第一种姿势，第一列为 (−1,1)
+第二关节在 (1,0)，第二列为 (−1,0)</pre>
+<p>当两杆完全伸直朝 x 时，两列都只沿 y，末端此刻无法产生一阶 x 速度。这是机构的速度奇异性。万向锁发生在姿态参数化中，两者的共同点是有些方向变得不再独立。</p></details></section><section><small>实验 13　 /　坐标变换实战</small><h2>把雷达的读数送回地图</h2><p>最后自己走一次完整流程。先选雷达，再选车体，最后选地图。每一步都只做一次换算。</p><div class="scene"><svg role="img" aria-label="把雷达的读数送回地图" id="s图13" viewBox="0 0 640 308"></svg><label>换算到哪一步<input type="range" id="调13" min="0" max="2" step="1" value="0" oninput="show(13)"><output id="数13"></output></label><div id="键13"></div><div class="read" id="读13" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>先弄清传感器装在哪里，再弄清车在哪里。最后从地图倒推回去，能得到原读数，就是一项很有用的自检。</div><div class="gloss"><div><b>坐标树</b>沿着传感器、车体、里程、地图逐段找关系，每段都标明从哪儿到哪儿。</div><div><b>时间同步</b>像给照片配定位。车已经开走时，要用拍照那一刻的位置。</div></div><details open><summary>动手练习 · 代码和 8 道自测题</summary>
+<h3>先跑一个只用 Python 标准库的测试</h3>
+<pre>from math import sin, cos, radians, dist
+
+def transform(point, pose):
+    x, y = point
+    tx, ty, a = pose
+    c, s = cos(a), sin(a)
+    return (tx + c*x - s*y, ty + s*x + c*y)
+
+def inverse_point(point, pose):
+    tx, ty, a = pose
+    # 先退回原点，再反向旋转
+    return transform((point[0]-tx, point[1]-ty),
+                     (0, 0, -a))
+
+T_MB = (2, 1, radians(90))
+T_BL = (0.3, 0, 0)
+p_B = transform((2, 0), T_BL)
+p_M = transform(p_B, T_MB)
+print(p_M)
+assert dist(p_M, (2, 3.3)) &lt; 1e-9
+assert dist(inverse_point(p_M, T_MB), p_B) &lt; 1e-9</pre>
+<p>把雷达安装角改为 radians(90)，先算再跑。雷达现在朝车左，车体系下点为 (0.3,2)，地图中应为 (0,1.3)。浮点计算可能显示极小的非零数，所以用容差判断。</p>
+<h3>读 ROS 项目时的排查顺序</h3>
+<p>常见坐标树为 map → odom → base_link → laser。map 提供全局参考，odom 用于连续的局部运动估计，长期可能漂移。base_link 固连车体，原点要看模型定义。雷达刚性安装时最后一段通常固定。树箭头表示父子关系，点从雷达变到地图时沿链向父级换算。</p>
+<p>发现点云错位，先检查输入点属于哪个 frame、希望输出在哪个 frame，再对照时间戳。运动时用最新位姿换算旧测量会出现偏移。接着检查米与毫米、度与弧度、四元数顺序、相机光学轴和外参方向。最后用原点、三个单位轴、来回变换做测试。</p>
+<h3>合上前文，试着回答</h3>
+<details><summary>1　车朝西，初始安装不变，正前 2 米的测量点在哪？</summary>地图 (−0.3,1)。车的前向是地图的负 x。若得到 (0,1)，检查是否漏了雷达偏移。</details>
+<details><summary>2　车前方向 (0,1)，目标相对位移 (2,1)，该向哪转？</summary>点乘为 1，叉乘 z 为 −2。目标在右前，转角 atan2(−2,1)≈−63.4°。</details>
+<details><summary>3　给定 T_MB 和 T_ML，如何求雷达外参？</summary>T_BL=T_MB⁻¹ T_ML。先把雷达点换到地图，再从地图换到车体。</details>
+<details><summary>4　车朝北，沿车头走 1 米，给当前位姿哪侧乘平移？</summary>右乘局部 (1,0) 的平移。若改用左乘，就要写成地图中的 (0,1)。</details>
+<details><summary>5　绕 z 转 180°，标量在前的单位四元数怎么写？</summary>(0,0,0,1) 或整体变号。这个数组若按 ROS 的 x,y,z,w 读，会变成无旋转。</details>
+<details><summary>6　车体陀螺仪读到 (0,0,0.4) rad/s，持续 0.1 秒，怎样更新 R_MB？</summary>假设角速度恒定并已校正传感器安装方向和偏差。局部旋转向量是 (0,0,0.04)，所以 R新=R旧 Exp((0,0,0.04))。若给出的是地图系角速度，增量放左侧。</details>
+<details><summary>7　为什么转弯时不能把 vΔt 直接加到地图 x？</summary>它表示沿轨迹走过的有符号路程。车头方向在变化，先求圆弧终点，再用起始航向旋转到地图。直行且朝东时才可直接加到 x。</details>
+<details><summary>8　机械臂两杆伸直时，改用四元数能恢复缺失的末端速度方向吗？</summary>不能。机构几何决定了此时两关节的速度贡献共线。需要改变构型或调整任务。</details>
+<h3>继续学习的入口</h3>
+<p><a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/">Modern Robotics · 第 3.3.1 节</a>　看左右乘动画，再读第 4–6 章学习机械臂。<br>
+<a href="https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst">ROS REP 103</a> 与 <a href="https://github.com/ros-infrastructure/rep/blob/master/rep-0105.rst">REP 105</a>　对照单位、轴向和移动机器人坐标系。<br>
+<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.as_euler.html">SciPy · as_euler</a>　看欧拉角奇异点的处理。<br>
+<a href="https://arxiv.org/abs/1812.01537">Solà 等 · A micro Lie theory for state estimation in robotics</a>　进阶查阅 Exp、Log 和扰动定义。</p>
+<button onclick="document.querySelectorAll('details').forEach(d=>d.open=true);window.print()">展开全部并打印 / 保存 PDF</button></details></section></main><script>
+const el=id=>document.getElementById(id),v=id=>+el(id).value,rad=Math.PI/180,F=n=>(Math.abs(n)<.0005?0:n).toFixed(3),pair=(a,b)=>'('+F(a)+', '+F(b)+')';
+document.querySelectorAll('section').forEach((s,i)=>{s.id='s'+i;el('nav').innerHTML+='<a href="#s'+i+'">'+s.firstElementChild.textContent.slice(0,40)+(s.firstElementChild.textContent.length>40?'…':'')+'</a>';s.insertAdjacentHTML('beforeend','<footer><a href="#nav">返回目录 ↑</a></footer>')})
+function pose(a,d){el('yaw').value=a;if(d)el('dist').value=d;draw()}
+function angles(a,b,c){el('z').value=a;el('y').value=b;el('x').value=c;draw()}
+function wheels(a,b){el('vl').value=a;el('vr').value=b;draw()}
+function draw(){
+const {cos:C,sin:S}=Math,a=v('yaw')*rad,d=v('dist'),u=(d+.3)*C(a),w=(d+.3)*S(a);
+el('yo').value=v('yaw')+'°';el('do').value=d+' m';
+let g='<defs><pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#cfdbdf"/></pattern></defs><rect width="500" height="400" fill="url(#grid)"/><path d="M10 250H490l-9 -5m9 5l-9 5M150 390V10l-5 9m5 -9l5 9" stroke="#526473" fill="none"/><g fill="#375565" font-size="14"><text x="154" y="266">0</text><text x="158" y="22">北 y</text><text x="446" y="241">东 x</text><text x="12" y="22">每格 1 m</text></g>';
+g+='<g transform="translate(250 200) rotate('+(-v('yaw'))+')"><rect x="-21" y="-14" width="42" height="28" rx="6" fill="#126c69"/><path stroke="#13394a" stroke-width="6" d="M-19 -15h12m14 0h12m-38 30h12m14 0h12"/><path d="M0 0V-36l-4 6m4 -6l4 6" stroke="#3673b1" stroke-width="3" fill="none"/><path d="M0 0H15" stroke="white" stroke-width="3"/><circle r="4" cx="15" fill="#ffd675"/><path d="M15 0h'+(50*d)+'" stroke="#d26225" stroke-width="3" stroke-dasharray="5 3"/></g><circle cx="'+(250+50*u)+'" cy="'+(200-50*w)+'" r="7" fill="#d26225"/><text x="10" y="390" font-size="14" fill="#174759">黄点 雷达　橙点 测量点　蓝箭头 车左</text>';
+el('map').innerHTML=g;el('result').textContent='地图坐标 = (2, 1) + '+pair(u,w)+' = '+pair(2+u,1+w);
+let h=v('head')*rad;el('ho').value=v('head')+'°';el('lr').textContent='左乘 · 地图 +x 方向 → (3.000, 1.000)\n右乘 · 车头方向    → '+pair(2+C(h),1+S(h));
+for(let [k,o] of [['x','xo'],['y','yto'],['z','zo']])el(o).value=v(k)+'°';
+let [x,y,z]=['x','y','z'].map(k=>v(k)*rad),r=[[C(z)*C(y),C(z)*S(y)*S(x)-S(z)*C(x),C(z)*S(y)*C(x)+S(z)*S(x)],[S(z)*C(y),S(z)*S(y)*S(x)+C(z)*C(x),S(z)*S(y)*C(x)-C(z)*S(x)],[-S(y),C(y)*S(x),C(y)*C(x)]];
+el('rot').textContent=r.map(row=>row.map(n=>F(n).padStart(7)).join(' ')).join('\n')+'\n'+(Math.abs(v('y'))===90?'处于万向锁 · '+(y>0?'角差 '+(v('z')-v('x')):'角和 '+(v('z')+v('x')))+'°':'三个角在此处局部独立');
+let l=v('vl'),m=v('vr'),b=(m+l)/2,t=(m-l)/.4;el('lo').value=l;el('ro').value=m;el('odo').textContent='v = '+F(b)+' m/s    ω = '+F(t)+' rad/s\n1 秒后局部位置 '+pair(t?b*S(t)/t:b,t?b*(1-C(t))/t:0)+' m\n累计转角 '+F(t/rad)+'°'
+}
+document.querySelectorAll('input').forEach(i=>i.oninput=draw);draw()
+
+const K='#183b50',G='#007d70',B='#3069b0',O='#ce5919',P='#8248a0',H='#91a9b4',C=Math.cos,S=Math.sin,D=Math.PI/180;
+let axisChoice=0;
+const fmt=n=>Math.abs(n)<.005?'0':String(+n.toFixed(2)),xy=(x,y)=>'('+fmt(x)+', '+fmt(y)+')';
+function show(n){
+let t=+el('调'+n).value,a=t*D,c=C(a),s=S(a),g='',msg='',keys=[],value=t+'°';
+function line(x,y,u,v,k=H,w=2,d=''){g+='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+k+'" stroke-width="'+w+'" stroke-dasharray="'+d+'" stroke-linecap="round"/>'}
+function dot(x,y,k=O,r=7){g+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+k+'"/>'}
+function ring(x,y,r,k=H){g+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="'+k+'" stroke-width="2"/>'}
+function txt(x,y,m,k=K,f=18){g+='<text x="'+x+'" y="'+y+'" fill="'+k+'" font-size="'+f+'" font-weight="600" text-anchor="middle">'+m+'</text>'}
+function poly(ps,k,edge=K){g+='<polygon points="'+ps.map(p=>p.join(',')).join(' ')+'" fill="'+k+'" stroke="'+edge+'" stroke-width="2"/>'}
+function arr(x,y,u,v,k=G,w=4){let h=Math.atan2(v-y,u-x);if(Math.hypot(u-x,v-y)<.01)return;line(x,y,u,v,k,w);poly([[u,v],[u-10*C(h-.45),v-10*S(h-.45)],[u-10*C(h+.45),v-10*S(h+.45)]],k,k)}
+function car(x,y,q,k=G){g+='<g transform="translate('+x+' '+y+') rotate('+(-q)+')"><rect x="-23" y="-15" width="46" height="30" rx="7" fill="'+k+'"/><path d="M-18 -16h10m15 0h10m-35 32h10m15 0h10" stroke="'+K+'" stroke-width="5"/><path d="M-6 -8L10 0L-6 8Z" fill="white"/></g>'}
+function split(l,r){line(320,12,320,296,'#d7e2e5');txt(160,25,l);txt(480,25,r)}
+function cross(x,y,r=105){line(x-r,y,x+r,y);line(x,y-r,x,y+r)}
+function arc(x,y,r,b,k=G){let p=[x+r,y];for(let j=1;j<=70;j++){let z=b*j/70,q=[x+r*C(z),y-r*S(z)];line(...p,...q,k,4);p=q}}
+if(n===1){
+split('地图 · 北朝上','司机 · 车头朝上');cross(160,155);cross(480,155);line(160,155,255,155,O,2,'5 5');dot(255,155);car(160,155,t);let u=480+95*s,v=155-95*c;line(480,155,u,v,O,2,'5 5');car(480,155,90);dot(u,v);txt(160,290,'柱子在车东边 2 米',O);txt(480,290,'前、左 = '+xy(2*c,-2*s),O);keys=[0,45,90,180];msg='司机看见柱子在'+(t===0?'正前方':t===180?'正后方':t===90?'正右方':t<90?'右前方':'右后方')+'。右图的左右坐标以车左为正，所以右侧读数为负。'
+}
+if(n===2||n===13){
+let i=n===2?t:2-t;keys=(n===2?['地图','车体','雷达']:['雷达','车体','地图']).map((k,j)=>[j,k]);value=keys[t][1];
+let x=[160,280,280][i],y=[256,196,178][i];for(let j=0;j<5;j++)line(56,256-60*j,395,256-60*j,'#d9e4e8');line(160,256,280,256,H,2,'6 5');line(280,256,280,58,H,2,'6 5');car(280,196,90);dot(280,178,'#f9bf39',6);dot(280,58);dot(160,256,K,5);txt(346,62,'柱子',O);txt(347,180,'雷达');txt(347,209,'车中心');txt(160,285,'地图原点');
+arr(x,y,x+(i?0:60),y-(i?60:0));arr(x,y,x-(i?60:0),y-(i?0:60),B);dot(x,y,P,5);
+txt(501,65,['地图 M','车体 B','雷达 L'][i],P,22);txt(501,117,['东 2 米','前 2.3 米','前 2 米'][i],G,23);txt(501,156,['北 3.3 米','左 0 米','左 0 米'][i],B,23);txt(501,229,'紫点是零刻度',P);txt(501,260,'绿、蓝是两根轴');
+msg=['车朝北，车前的 2.3 米要加到北向。加上车中心原有的 1 米，得到 3.3 米。','从车中心量，先走 0.3 米到雷达，再走 2 米到柱子。','把尺子起点放在雷达，柱子恰好在正前方 2 米。'][i]
+}
+if(n===3){
+let x=185+119*c,y=154-119*s;cross(185,154,133);line(185,154,x,y,O,3);line(x,154,x,y,B,4,'5 5');arr(185,154,x,154,G,6);dot(x,y);dot(185,154,K,5);txt(350,160,'前');txt(43,61,'左侧',B);txt(43,264,'右侧',B);txt(494,68,'车头朝右 →');txt(502,122,'前后投影 '+fmt(5*c)+' m',G);txt(502,168,'左右偏移 '+fmt(5*s)+' m',B);txt(502,227,'目标距离 5 m',O);keys=[-90,0,53,90,180];msg='车头单位向量与目标位移的点乘为 '+fmt(5*c)+'。叉乘的竖直分量为 '+fmt(5*s)+'，'+(Math.abs(s)<.001?'目标和车头共线。':s>0?'目标偏左。':'目标偏右。')
+}
+if(n===4){
+let X=190,Y=152,u=X+100*c,v=Y-100*s,h=u-50*s,j=v-50*c;
+for(let i=-2;i<=2;i++){line(X-125,Y+i*50,X+125,Y+i*50,'#d7e3e8');line(X+i*50,Y-125,X+i*50,Y+125,'#d7e3e8')}
+cross(X,Y,130);line(X,Y,h,j,O,2,'5 5');arr(X,Y,u,v);dot(X+50*c,Y-50*s,G,4);arr(u,v,h,j,B);dot(h,j);dot(X,Y,K,4);txt(482,64,'车前一格  '+xy(c,s),G);txt(482,117,'车左一格  '+xy(-s,c),B);txt(482,186,'两格前 + 一格左');txt(482,233,xy(2*c-s,2*s+c),O,25);keys=[0,45,90,180];msg='看右边前两行，每一对数竖着放就是矩阵的一列。绿色取两份，蓝色取一份，合起来就到了橙点。'
+}
+if(n===5){
+split('左乘 · 沿地图向东','右乘 · 沿车头向前');for(let i=0;i<2;i++){let x=160+i*320,u=x+83*(i?c:1),v=153-83*(i?s:0);cross(x,153,106);dot(x,153,H,9);arr(x,153,u,v,i?G:B);car(u,v,t,i?G:B);txt(x,288,'终点 '+xy(2+(i?c:1),1+(i?s:0)),i?G:B)}
+keys=[0,45,90,180];msg=t===0?'车头刚好朝东，两种走法重合。':'两车都从 (2,1) 起步，朝向保持不变。只有右图的行进方向跟着车头变化。'
+}
+function turn(p,k,b){let [x,y,z]=p,h=C(b),j=S(b);return k===0?[x,h*y-j*z,j*y+h*z]:k===1?[h*x+j*z,y,h*z-j*x]:[h*x-j*y,h*y+j*x,z]}
+function book(X,fn,ax=false){
+let proj=([x,y,z])=>[X+.82*x-.57*y,151+.32*x+.46*y-.83*z],V=(x,y,z)=>proj(fn([x,y,z]));
+if(ax){let f=ax;let p=f.map(v=>-118*v),q=f.map(v=>118*v);arr(...proj(p),...proj(q),P,3);
+let last;for(let i=0;i<=80;i++){let b=i*Math.PI/40,h=proj(spin([78,0,0],f,b));if(last)line(...last,...h,O,1.5);last=h}}
+else{arr(X,151,...proj([108,0,0]),G,2);txt(X+103,195,'x',G);arr(X,151,...proj([0,110,0]),B,2);txt(X-76,217,'y',B);arr(X,151,...proj([0,0,120]),P,2);txt(X+14,55,'z',P)}
+let pts=[];for(let i of [-1,1])for(let j of [-1,1])for(let k of [-1,1])pts.push(fn([i*72,j*48,k*6]));
+let faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+let depth=f=>f.reduce((h,i)=>h+pts[i][0]*.47+pts[i][1]*.68+pts[i][2]*.56,0);
+faces.map((f,i)=>[f,i]).sort((a,b)=>depth(a[0])-depth(b[0])).forEach(([f,i])=>poly(f.map(j=>proj(pts[j])),['#376774','#ea8744','#e1dbbc','#fff5ce','#7a9fad','#49b2a1'][i]));
+line(...V(72,-48,0),...V(72,48,0),O,4);dot(...V(78,0,0),O,8);dot(...V(-62,38,7),B,5)
+}
+function spin(p,f,b){let [x,y,z]=p,[i,j,k]=f,h=C(b),m=S(b),u=(i*x+j*y+k*z)*(1-h);return [h*x+m*(j*z-k*y)+i*u,h*y+m*(k*x-i*z)+j*u,h*z+m*(i*y-j*x)+k*u]}
+if(n===6){
+split('先绕 x，再绕 z','先绕 z，再绕 x');let f=Math.min(a,90*D),h=a-f;book(160,p=>turn(turn(p,0,f),2,h));book(480,p=>turn(turn(p,2,f),0,h));txt(160,284,t===180?'书签朝 +y':'先滚动，再转向',G);txt(480,284,t===180?'书签朝 +z':'先转向，再滚动',G);keys=[[0,'初始'],[90,'第一步'],[180,'第二步'],[t<90?90:t<180?180:0,'下一步']];msg=t===180?'左书签朝左轴，右书签朝上轴。两本书各转了两次 90°，仅仅交换顺序，结局就不同。':'坐标轴固定在桌上。橙点表示书的前端，蓝点标记同一个角。进度 0° 到 90° 是第一步，之后是第二步。'
+}
+if(n===7){
+split('A · 偏航 30°，横滚 10°','B · 偏航 60°，横滚 40°');
+for(let j=0;j<2;j++){let X=160+320*j,z=(30+j*30)*D;book(X,p=>turn(turn(turn(p,0,(10+j*30)*D),1,a),2,z));let [x,y,h]=turn(turn([112,0,0],1,a),2,z);arr(X,151,X+.82*x-.57*y,151+.32*x+.46*y-.83*h,O,3);txt(X,288,t===90?'两轴共线':'橙轴与紫轴尚未共线',t===90?G:K)}
+keys=[0,45,85,90];msg=t===90?'现在两本书姿态完全相同。橙色横滚轴朝下，紫色偏航轴朝上。两个角各加 30°，效果恰好抵消。':'看橙色横滚轴怎样朝竖直方向靠拢。两本书的角差都是 20°，俯仰没到 90° 时仍有区别。'
+}
+if(n===8){
+let f=axisChoice?[0,.8,.6]:[0,0,1];book(195,p=>spin(p,f,a),f);txt(475,77,axisChoice?'倾斜的轴':'竖直的轴',P,22);txt(475,125,'橙色圆环是书签的路',O);txt(475,181,'已转 '+fmt(a)+' 弧度');txt(475,228,'旋转向量',K);txt(475,260,'(0, '+fmt(f[1]*a)+', '+fmt(f[2]*a)+')',G);keys=[0,90,180,360,['axis',axisChoice?'改用竖轴':'试试斜轴']];msg='试着从 0° 拖到 360°。书签转完一圈又回到出发点，同一姿态可以对应不同的累计转角。'
+}
+if(n===9){
+split('实际车头 · 转整角','四元数 · 走半角');for(let j=0;j<2;j++){let X=160+320*j,h=a/(j+1);cross(X,153,98);ring(X,153,88);arc(X,153,88,h,j?P:G);arr(X,153,X+88*C(h),153-88*S(h),j?P:G);if(!j)car(X,153,t);else{dot(X+88*C(h),153-88*S(h),P);txt(593,159,'w');txt(492,49,'z')}}
+txt(160,286,'车头 '+t+'°',G);txt(480,286,'(w, z) = '+xy(C(a/2),S(a/2)),P);keys=[0,90,180,360,720];msg='这里只绕 z，所以 x 和 y 分量一直为 0。'+(t===360?'车回到了起点，四元数从 (1,0,0,0) 变为 (−1,0,0,0)。':t===720?'转两圈后，四元数也回到了起点。':'四元数指针转了 '+t/2+'°。')
+}
+if(n===10){
+let X=190,Y=180,r=83;cross(X,Y,104);ring(X,Y,r);line(X+r,12,X+r,282,B,2,'6 4');arc(X,Y,r,a);arr(X,Y,X+r*c,Y-r*s);dot(X+r,Y-r*a,B,7);dot(X+r*c,Y-r*s,G,6);txt(467,58,'蓝点 · 沿切线走',B);txt(467,96,'到圆心 '+fmt(Math.hypot(1,a)),B);txt(467,158,'绿点 · 沿圆弧转',G);txt(467,196,'到圆心始终为 1',G);txt(467,259,'转量 '+fmt(a)+' 弧度');keys=[0,5,45,90];msg='圆上的每个点都是一个合法朝向。'+(t<10?'很小的转动中，蓝点和绿点几乎重合。':'两条路长度相同，终点却不同。Exp 保证结果留在圆上。')+' 此处只画平面旋转 SO(2)。'
+}
+if(n===11){
+let v=(t+.4)/2,w=(t-.4)/.4,p=[233,266];for(let j=1;j<=80;j++){let h=2*j/80,q=[233-(w?v/w*(1-C(w*h)):0)*148,266-(w?v/w*S(w*h):v*h)*148];line(...p,...q,G,4);p=q}
+dot(233,266,H);car(...p,90+2*w/D);txt(478,47,'两秒后的车头',K);txt(478,91,Math.abs(w)<.001?'直行':(w>0?'左转 ':'右转 ')+fmt(Math.abs(2*w/D))+'°',G,23);
+for(let j=0;j<2;j++){let b=j?t:.4,y=151+62*j;txt(475,y,(j?'右侧 ':'左侧 ')+fmt(b)+' m/s');line(449,y+17,449+148*b,y+17,j?O:B,9);line(449,y+8,449,y+25,K)}
+keys=[[-.4,'原地右转'],[0,'右转'],[.4,'直走'],[.6,'左转']];value=fmt(t)+' m/s';msg='灰点是起点。车中心速度 '+fmt(v)+' m/s，角速度 '+fmt(w)+' rad/s。'+(v===0?'两侧等速反向，车中心留在原地。':'绿色轨迹表示车中心走过的路。')
+}
+if(n===12){
+let X=84,Y=169,r=109,u=X+r,h=u+r*c,j=Y-r*s;line(X,Y,u,Y,G,12);line(u,Y,h,j,G,12);dot(X,Y,K,10);dot(u,Y,K,9);arr(h,j,h+(j-Y)*.33,j-(h-X)*.33,P);arr(h,j,h+(j-Y)*.33,j-(h-u)*.33,'#ba73cc',3);dot(h,j,O,9);txt(X,203,'肩');txt(u,203,'肘');txt(486,68,'手的位置 / 米');txt(486,110,xy(1+c,s),O,25);txt(486,172,'深紫 · 只转肩',P);txt(486,206,'浅紫 · 只转肘','#9855b4');txt(486,263,t===0?'速度方向重合':'速度方向不同',G);keys=[-90,0,45,90];msg='两杆各长 1 米，肩角固定 0°。'+(t===0?'两根箭头都朝上，肩的箭头长一倍。此刻无法给手一个沿杆方向的瞬时速度。':'转肘时手绕肘画圆，转肩时手绕肩画圆。箭头都沿各自圆的切线。')
+}
+el('s图'+n).innerHTML=g;el('数'+n).value=value;el('读'+n).textContent=msg;
+el('键'+n).innerHTML=keys.map(k=>{let [b,l]=Array.isArray(k)?k:[k,k+'°'];return '<button onclick="pick('+n+','+(b==='axis'?-999:b)+')">'+l+'</button>'}).join('')
+}
+function pick(n,b){if(b===-999)axisChoice=1-axisChoice;else el('调'+n).value=b;show(n)}
+for(let i=1;i<=13;i++)show(i)
+
+</script></html>
