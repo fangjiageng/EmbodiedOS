@@ -4,7 +4,7 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.1 · Task 05**。EmbodiedBot 已在 Gazebo Harmonic 中接入 ros2_control。三个世界保留被动仿真，也可启动受控模式。运动演示仅在隔离的空场运行。见[控制指南](docs/control.md)和[路线图](docs/roadmap.md)。
+当前为 **V0.1 · Task 06**。EmbodiedBot 已在 Gazebo Harmonic 中接入 ros2_control，支持独立的 C++ 状态监控与 Python 健康诊断。三个世界保留被动和受控模式，运动演示仅在隔离空场运行。见[控制指南](docs/control.md)、[监控实验](docs/monitoring.md)和[路线图](docs/roadmap.md)。
 
 ```text
 docs/          架构、开发指南、路线图
@@ -13,8 +13,8 @@ ros2_ws/src/
   embodied_description/  EmbodiedBot Xacro 模型、Launch 与 RViz2 配置
   embodied_control/      仿真硬件接口、控制器、诊断与运动演示
   embodied_simulation/   Gazebo 世界、实体生成、时钟与关节桥接
-  embodied_core/        C++17 心跳发布端和 TF 查询器
-  embodied_tools/       Python 心跳订阅端、TF 查询和点转换
+  embodied_core/        C++17 状态快照、关节校验、心跳和 TF 查询
+  embodied_tools/       Python 健康汇总、监控启动、心跳和 TF 工具
   embodied_interfaces/  接口包注册
 .github/workflows/      GitHub Actions
 ```
@@ -65,6 +65,29 @@ ros2 run embodied_control control_demo --ros-args -p scenario:=combined
 ```
 
 演示结束后可用 `ros2 run embodied_control keyboard`，W/S 前后，A/D 左右，空格请求停车，Q 退出。先停客户端再 Ctrl+C 关闭仿真。独立演示、CLI 同域设置、重启与实测边界见[控制指南](docs/control.md)。
+
+## 只读监控
+
+先用上面的命令启动受控空场。保持仿真运行，在新终端从仓库根目录执行以下命令。每个终端都需要加载本项目工作空间。若包找不到，先用 `ros2 pkg prefix embodied_tools` 检查当前环境。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+ros2 launch embodied_tools monitoring.launch.py mode:=controlled use_sim_time:=true
+```
+
+观察终端需要与仿真处于同一 ROS 域。以下是受控模式默认值，自定义域时三端同步调整。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+unset ROS_LOCALHOST_ONLY
+export ROS_DOMAIN_ID=97 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 topic echo /diagnostics diagnostic_msgs/msg/DiagnosticArray --once \
+  --filter "any(s.name=='embodiedos/system' for s in m.status)"
+```
+
+仿真运行、服务和 TF 就绪且连续取得三组新证据后，`embodiedos/system` 显示 `ok`。暂停时诊断仍持续输出。监控不会发运动指令或自动停车。被动模式、故障注入、退出和时间语义见[监控指南](docs/monitoring.md)。
 
 ## 展示 EmbodiedBot
 

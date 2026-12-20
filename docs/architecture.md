@@ -28,6 +28,12 @@
 - 共用时钟桥，关闭 ROS 关节桥。joint_state_broadcaster 独占关节反馈，robot_state_publisher 继续维护模型内部变换。base_controller 通过四轮位置积分生成 /odom 和 odom → base_footprint。
 - 世界位姿仅作独立验收。四轮转向的侧滑会引入航向误差，后续接入外部观测时需保留测量时间和来源。
 
+### 状态与健康监控
+
+[独立监控入口](monitoring.md)安装在 `embodied_tools`，单向依赖 `embodied_core`。两节点与仿真分开启动。C++ 只读 URDF、关节与里程计，按名称维护最近的有效值和各自时间，向 `/embodiedos/monitoring/components` 发布分组诊断。Python 只订阅这一路组件诊断，结合 /clock、TF2 和异步 ListControllers 结果，在 `/diagnostics` 上发布 `embodiedos/` 前缀的项目诊断。控制器管理器原来的诊断保持独立。
+
+两端使用单调时钟驱动诊断，源数据年龄按仿真时间计算。关节桥、里程计及控制器的要求由启动模式显式确定。监控既不接管控制资源，也不提供运动许可。高频反馈继续使用原始标准消息，后续正式接口可复用内部快照。
+
 ### 模型的下游依赖（规划）
 
 MoveIt2 可从 `arm_base_link` 到 `tool0` 建立运动链，Nav2 需要底盘轮廓和 `base_footprint`、`base_link` 的约定，感知模块依据相机光学系、雷达和 IMU 安装坐标解释观测。详细尺寸和坐标见[机器人建模指南](robot_description.md)。

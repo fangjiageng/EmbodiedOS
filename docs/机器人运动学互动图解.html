@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:auto;background:#f6f5ef;color:#193344;font:17px/1.85 "Microsoft YaHei",sans-serif}main{max-width:850px;margin:auto;padding:20px}header{background:#103246;color:white;padding:38px 7%;border-radius:20px}small,h3,b,summary,a{color:#006e65}header small{color:#88e5d4;letter-spacing:2px}h1{font-size:clamp(28px,5vw,46px);line-height:1.3;margin:15px 0}h2{margin-top:0;font-size:25px;line-height:1.5}h3{margin-bottom:0}p{margin:9px 0 16px}section,nav{background:white;border-radius:16px;padding:5%;margin:18px 0}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:7px}a{text-underline-offset:4px}pre,.eq{background:#edf5f4;border-left:4px solid #16877b;padding:13px;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.75 Consolas,"Microsoft YaHei",monospace}aside{background:#fff4dc;padding:14px 18px;margin:16px 0;border-radius:10px}summary,button{cursor:pointer;font-weight:bold}details{border-top:1px solid #dae2df;padding:12px 0}svg{width:100%;max-height:420px;display:block;margin:auto}label{display:flex;gap:10px;align-items:center}input{flex:1;min-width:60px;accent-color:#00796e}output{min-width:65px;text-align:right}button{background:#15546a;color:white;border:none;padding:9px 13px;border-radius:8px;margin:5px 5px 5px 0}table{border-collapse:collapse;width:100%;font-size:95%}td,th{padding:8px;border-bottom:1px solid #dfe6e5;text-align:left}th{background:#edf5f4}footer{text-align:right;font-size:14px}em{font-style:normal;color:#a94c12} @media print{body{font-size:11pt;background:white}section{padding:0;break-before:page}header{color:#193344}button,footer{display:none}pre,aside,table,svg,details{break-inside:avoid}h2,h3{break-after:avoid}svg{max-height:260px}}
 </style><style>
 body{background:#f3f5f1;font-size:17px}main{max-width:900px}header{background:linear-gradient(135deg,#102d42,#145961)}h1{margin:12px 0}nav{grid-template-columns:repeat(auto-fit,minmax(225px,1fr));font-size:15px}nav a{text-decoration:none;border-bottom:1px solid #eef1ed}section{padding:4%;box-shadow:0 4px 18px #15394b08}h2{margin:6px 0 14px}.scene{background:#f3f7f8;border-radius:15px;padding:12px}.scene svg{max-height:none}.scene label{font-size:15px;margin:8px 0}.scene button{font-size:14px;padding:8px 12px;background:white;color:#154858;border:1px solid #abc3c8}.scene button:first-child{background:#15546a;color:white}.read{background:#193d50;color:white;padding:11px 16px;border-radius:9px;margin:8px 0 0;font-size:16px}.plain{margin:18px 0;border-left:4px solid #ec9b46;padding:12px 18px;background:#fff6e7}.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-bottom:22px}.gloss div{padding:13px 16px;background:#edf6f2;border-radius:10px;font-size:16px}.gloss b{display:block}summary{padding:7px 0}small{letter-spacing:1px}svg text{font-family:"Microsoft YaHei",sans-serif}button:hover{filter:brightness(.92)}@media(max-width:560px){main{padding:7px}.scene{padding:6px}.scene label{flex-wrap:wrap}.scene label input{min-width:90px}.scene svg text{font-size:21px}body{font-size:16px}}@media print{.scene{break-inside:avoid}details{break-inside:auto}.read{color:#15394b}section{box-shadow:none}}
-</style><main><header><small>EMBODIED OS　 /　互动图解  01 — 13</small><h1>坐进小车，学运动学</h1>先猜一猜，再拖动滑块。每幅图只回答一个问题。<br>第一遍只读图和浅色卡片，推导留到想知道原因时再打开。</header><p>第一次学习，建议先玩 01–05。能用自己的话讲清楚“车往哪走，谁在看”，就可以进入下一组。之后再玩转动的书和两节机械臂。</p><nav id="nav"></nav><section><small>实验 01　 /　坐标系</small><h2>车转了，柱子去哪了？</h2><p>在地图上钉住橙色柱子。让车原地左转，盯住右图里的柱子。</p><div class="scene"><svg role="img" aria-label="车转了，柱子去哪了？" id="s图1" viewBox="0 0 640 308"></svg><label>车头朝向<input type="range" id="调1" min="0" max="180" step="1" value="0" oninput="show(1)"><output id="数1"></output></label><div id="键1"></div><div class="read" id="读1" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>同一根柱子，地图说它在东边，司机却可能说它在右边。说位置之前，先交代是谁在看。</div><div class="gloss"><div><b>地图与车体</b>地图像房间里的地砖，车体像司机手里的方向盘。车转弯时，地砖还朝着原来的方向。</div><div><b>位置和姿态</b>站在哪儿是位置，面朝哪儿是姿态。合起来就叫位姿。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+</style><style>#s8 h3{margin-top:32px}#s8 table{font-size:clamp(12px,2vw,16px);overflow-wrap:anywhere}#s8 td{padding:6px}#s8 details p{margin:12px 0}#s8 .scene{margin:16px 0}#s8 .plain{line-height:1.9}</style><main><header><small>EMBODIED OS　 /　互动图解  01 — 13</small><h1>坐进小车，学运动学</h1>先猜一猜，再拖动滑块。每幅图只回答一个问题。<br>第一遍只读图和浅色卡片，推导留到想知道原因时再打开。</header><p>第一次学习，建议先玩 01–05。能用自己的话讲清楚“车往哪走，谁在看”，就可以进入下一组。之后再玩转动的书和两节机械臂。</p><nav id="nav"></nav><section><small>实验 01　 /　坐标系</small><h2>车转了，柱子去哪了？</h2><p>在地图上钉住橙色柱子。让车原地左转，盯住右图里的柱子。</p><div class="scene"><svg role="img" aria-label="车转了，柱子去哪了？" id="s图1" viewBox="0 0 640 308"></svg><label>车头朝向<input type="range" id="调1" min="0" max="180" step="1" value="0" oninput="show(1)"><output id="数1"></output></label><div id="键1"></div><div class="read" id="读1" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>同一根柱子，地图说它在东边，司机却可能说它在右边。说位置之前，先交代是谁在看。</div><div class="gloss"><div><b>地图与车体</b>地图像房间里的地砖，车体像司机手里的方向盘。车转弯时，地砖还朝着原来的方向。</div><div><b>位置和姿态</b>站在哪儿是位置，面朝哪儿是姿态。合起来就叫位姿。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
 <p>假设你站在房间上方俯视。地图向右是东，向上是北。车中心在向东 2 米、向北 1 米处，车头朝北。雷达装在车中心前方 0.3 米，朝向和车相同。雷达说“正前方 2 米有一根柱子”。该把柱子画在哪儿？</p>
 <svg id="map" viewBox="0 0 500 400" aria-label="车体、雷达和测量点的俯视图"></svg>
 <label>车头方向<input id="yaw" type="range" min="-180" max="180" value="90"><output id="yo"></output></label>
@@ -104,20 +104,113 @@ R = ⎢ 0   cosδ   sinδ ⎥
 <p>把一根箭头 v 拆成沿轴的 v∥ = n(n·v) 和垂直轴的 v⊥ = v−v∥。沿轴那截不动。剩下的那截在圆盘里画圆。圆盘上的另一个垂直方向恰好是 n×v，长度与 v⊥ 相同。</p>
 <pre>Rv = v∥ + cosα v⊥ + sinα (n×v)
    = cosα v + (1−cosα)n(n·v) + sinα(n×v)</pre>
-<p>这就是罗德里格斯公式。让 n 为 z 轴，v 为 x 轴，得到 (cosα,sinα,0)，正好回到第四节。角度为零时轴可以任取，转 180° 时反向轴也给出相同结果。</p></details></section><section><small>实验 09　 /　四元数</small><h2>为什么车转一圈，四元数才走半圈？</h2><p>这里限定绕竖直轴转。左边看车头，右边看四元数的两个有效分量。依次点 0°、360°、720°。</p><div class="scene"><svg role="img" aria-label="为什么车转一圈，四元数才走半圈？" id="s图9" viewBox="0 0 640 308"></svg><label>车头累计转角<input type="range" id="调9" min="0" max="720" step="1" value="90" oninput="show(9)"><output id="数9"></output></label><div id="键9"></div><div class="read" id="读9" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>右边的指针走半圈，左边的车刚好走整圈。指针落在相反的位置，车却朝向相同。这就是 q 和 −q 代表同一姿态。</div><div class="gloss"><div><b>单位四元数</b>四个数共同记录姿态，平方和固定为 1，因此只有三个独立自由度。</div><div><b>半角</b>四元数夹着向量从两边一起作用。展开后出现两倍角，所以存进去时先把角度减半。</div><div><b>插值</b>从 179° 到 −179° 可以只走 2°。球面插值能让姿态沿短弧平稳过渡。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
-<p>沿用上一节的轴和角。用一个标量记录余弦，另外三个数沿旋转轴记录正弦。本文推导采用标量在前的 Hamilton 约定。</p>
-<pre>q = (w,u) = (cos(α/2), n sin(α/2))
-w² + x² + y² + z² = 1，u = (x,y,z)</pre>
-<p>四个分量受一个单位长度条件约束，仍只有三个自由度。无旋转是 (1,0,0,0)。绕 z 左转 90° 是 (0.7071,0,0,0.7071)。写入常见 ROS 消息字段 (x,y,z,w) 时，顺序是 (0,0,0.7071,0.7071)。</p>
-<h3>半角从哪里来？</h3>
-<p>把空间箭头 v 临时写成纯四元数 (0,v)。旋转时左右各乘一次，右边用逆。单位四元数的逆只需把向量部分变号。</p>
-<pre>(0,v′) = q ⊗ (0,v) ⊗ q⁻¹
-(a,u) ⊗ (b,v) = (ab−u·v, av+bu+u×v)</pre>
-<p>假设先用未知角 β 写 q=(cosβ,n sinβ)。把乘法展开，垂直于轴的那部分得到两个系数 cos²β−sin²β 和 2sinβ cosβ。它们正好是 cos(2β) 和 sin(2β)。实际转了两倍，所以想转 α 就要填 α/2。</p>
-<details><summary>怎样从四元数得到旋转矩阵？</summary>对单位 q，展开上式得到 v′=v+2w(u×v)+2u×(u×v)。依次代入三个单位轴，输出的三根箭头就是矩阵的三列。反过来，若已有轴角，直接用半角式。由单位 q 恢复短旋转可先选 w≥0，再用 α=2 atan2(‖u‖,w)，n=u/‖u‖。当 u 为零时直接返回零旋转向量。</details>
-<h3>工程里记这四件事</h3>
-<ul><li>q 和 −q 表示同一姿态。夹在两边的两个负号抵消了。比较姿态时，可用单位四元数的夹角误差 2 acos(min(1,|q₁·q₂|))。</li><li>连续执行 q₁ 再 q₂，若都绕固定轴主动旋转，合成为 q₂ ⊗ q₁。不要逐元素相乘。</li><li>浮点误差会使长度偏离 1，更新后按需归一化。全零四元数无效。</li><li>在两个姿态间平滑过渡可以用 SLERP 球面线性插值。若两端点乘为负，先将一个整体变号，避免绕远。例如从 +179° 到 −179°，短路只差 2°。</li></ul>
-<aside>调试时读欧拉角，变换点云时用矩阵，传输和插值时常用单位四元数，描述局部旋转误差时用旋转向量。它们描述的可以是同一个姿态。四元数本身不含位置。</aside></details></section><section><small>实验 10　 /　李群与李代数</small><h2>怎样沿着弯曲的方向更新？</h2><p>把所有合法的平面朝向画成一个圆，从朝右出发。蓝线沿切线直走，绿点沿圆转。先试 5°，再试 90°。</p><div class="scene"><svg role="img" aria-label="怎样沿着弯曲的方向更新？" id="s图10" viewBox="0 0 640 308"></svg><label>想转的角度<input type="range" id="调10" min="0" max="110" step="1" value="20" oninput="show(10)"><output id="数10"></output></label><div id="键10"></div><div class="read" id="读10" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>可以在平直的刻度尺上算“要改多少”，再把这个量换成圆上的转动。直接沿切线走远，就会偏离合法朝向。</div><div class="gloss"><div><b>李群</b>把所有合法姿态收在一起。可以连续转动、接着再转，也能撤销。圆是最容易画出的例子。</div><div><b>李代数</b>在“不转”的位置画切线，用切线上的数记录变化。三维时用三个数记录旋转方向和大小。</div><div><b>帽子算子</b>把三个数重新排成一个矩阵，以后乘向量就能做叉乘。</div><div><b>Exp 和 Log</b>Exp 把计划的转量变成一次合法旋转。Log 从相对姿态读回一份转量，通常取较短的那条路。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
+<p>这就是罗德里格斯公式。让 n 为 z 轴，v 为 x 轴，得到 (cosα,sinα,0)，正好回到第四节。角度为零时轴可以任取，转 180° 时反向轴也给出相同结果。</p></details></section><section><small>实验 09　 /　四元数</small><h2>机器人左转了 90°，为什么程序里写着两个 0.7071？</h2>
+<p>想象你第一次打开小车的定位消息。明明只让车原地左转了一个直角，屏幕却给出了四个数字。</p>
+<pre>orientation（朝向）
+x = 0    y = 0    z ≈ 0.7071    w ≈ 0.7071</pre>
+<p>这四个数字合起来表示旋转。读完这一节，你能亲手算出它们，还能用它们判断雷达正前方的柱子应该画在地图的哪一边。</p>
+<aside>第一次读，先完成 ① 到 ④。看到半角时先照着算一次。⑤ 把乘法一行行拆开，专门解释为什么要除以二。整节可以从这里开始读。</aside>
+<h3>① 先说用途　机器人需要告诉谁，它朝哪儿？</h3>
+<p>把纸平放在桌上，向右画一根箭头当作地图的东，向上画一根当作北。小车一开始朝东，车头装了一台向前看的雷达。车左转 90° 后，雷达仍报告“前方 2 米有柱子”。在纸上，这 2 米现在应该向北画。</p>
+<div class="gloss"><div><b>位置回答“从哪里开始画”</b>假设车和雷达都在地图原点。原地转向后，起点不动。</div><div><b>姿态回答“箭头朝哪儿画”</b>这次从朝东变为朝北。姿态还记录车顶朝哪边，即使车头方向相同，车也可能向一侧倾斜。</div></div>
+<p>平地上只关心朝向时，一个航向角就够。车开上坡、相机歪了，或者机械臂夹爪翻过来时，还得记录另外两个方向的转动。单位四元数能统一描述这些空间姿态，便于把多次旋转接起来，也便于在两个姿态间平滑过渡。它避免了用三个欧拉角描述姿态时，某些角度下两个转轴重合的麻烦。</p>
+<div class="plain"><b>一句话　</b>四元数在这里负责记录“整台车摆成什么样”，程序才能把车上看到的方向换到地图里。车的位置要另外存。</div>
+<h3>② 从零定义　什么叫四元数？</h3>
+<p>先别想旋转。普通数字用一个数就能写。数学家还定义了一种由四个实数组成、带有专门乘法规则的数，叫<b>四元数</b>。给这种数取个名字 q。</p>
+<div class="eq">q = w + x·i + y·j + z·k<br>同一件事也可以简写成 q = (w, x, y, z)。</div>
+<p>这里 w、x、y、z 都是普通数字。i、j、k 是三个不同的数学单位，就像给后三个数字贴上不同标签，做乘法时用来区分它们。这里的中点表示普通乘法。比如 2 + 3i − 4j + 5k，记成四个数就是 (2, 3, −4, 5)。</p>
+<div class="gloss"><div><b>w 叫标量部分</b>标量就是单独一个数。表示旋转时，w 与转角有关。它本身没有度数单位。</div><div><b>(x, y, z) 叫向量部分</b>把这三个数合起来看成一根箭头。在下面的构造里，这根箭头沿旋转轴，长度也跟转角有关。</div></div>
+<p>机器人通常用<b>单位四元数</b>表示旋转。“单位”指四个数的平方加起来等于 1，和长度为 1 的箭头很像。刚才举例的 (2, 3, −4, 5) 是四元数，但它的平方和是 54，不能直接当成单位四元数使用。</p>
+<p>为什么四个数能描述三维旋转？试想在纸上用两个数画一个只能沿圆周移动的点。两个数受“必须在圆上”这条条件限制，实际沿一个方向走就能确定位置。类似地，四个数受一条长度条件限制，还剩三个独立的变化方向，刚好足够表示空间姿态。</p>
+<aside><b>先认清顺序。</b>本节手算一律写 (w,x,y,z)。开头那条 ROS 消息按字段 (x,y,z,w) 展示。看同一个四元数时，只要按名字找数即可。这里的 x、y、z 和车在地图中的位置坐标分别存放。</aside>
+<h3>③ 亲手做一个　如何把旋转写成四个数？</h3>
+<p>拿一支笔竖起来，想象车绕着这支笔转。笔指的方向叫<b>旋转轴</b>。右手拇指沿笔尖朝上，四指自然弯曲的方向就是正转。从上往下看，正转就是逆时针。</p>
+<p><b>这道题的两个输入</b>　地图的 X 向东、Y 向北、Z 竖直朝上。用 n 表示一根长度为 1 的轴箭头，它的三个分量依次是朝东、朝北、朝上的份量。竖直向上就写 n = (0,0,1)。用 α（读作阿尔法）表示真正要转的角度，本题 α = 90°。</p>
+<p>现在将这两个输入做成四个数。先把实际角度减半，再在单位圆上找一个点。这个点的横坐标叫余弦 cos，纵坐标叫正弦 sin。没学过三角函数也可以直接读下面的图。</p>
+<div class="scene"><svg id="qCircle" viewBox="0 0 640 320" role="img" aria-label="半角的余弦生成首项，正弦乘旋转轴得到另外三项"></svg>
+<label>实际转角 α<input id="qAngle" type="range" min="0" max="180" value="90" oninput="qTeach()"><output id="qDeg"></output></label>
+<label>绕哪根轴<select id="qAxis" onchange="qTeach()" style="font:inherit;max-width:70%"><option value="2">竖直 Z 轴 · 转头</option><option value="0">东西 X 轴 · 侧倾</option><option value="1">南北 Y 轴 · 俯仰</option><option value="3">斜轴 · 东北方向</option></select></label>
+<button onclick="qChoose(0)">0°</button><button onclick="qChoose(60)">60°</button><button onclick="qChoose(90)">90°</button><button onclick="qChoose(180)">180°</button><button onclick="qChoose(90,true)">恢复左转例子</button>
+<div class="read" id="qCalc" aria-live="polite"></div></div>
+<p>先选 90° 和竖直 Z 轴，跟着算。下面每一行都在填同一个四元数 q = (w,x,y,z)。</p>
+<table><tr><th>步骤</th><th>具体怎么算</th></tr>
+<tr><td>1　角度减半</td><td>实际左转 90°，圆上的指针转 45°。</td></tr>
+<tr><td>2　横坐标填首项</td><td>w = cos 45° ≈ 0.7071。</td></tr>
+<tr><td>3　纵坐标分给三个轴</td><td>sin 45° ≈ 0.7071。乘上轴方向 (0,0,1)，得到 (0,0,0.7071)。</td></tr>
+<tr><td>4　拼好四个数</td><td>按 w 在前的顺序，q ≈ (0.7071,0,0,0.7071)。</td></tr></table>
+<details><summary>两个 0.7071 是碰巧相等吗？我不会三角函数也能算吗？</summary><p>这次实际转 90°，图里取一半就是 45°。从圆心画出长度为 1 的斜边，水平、竖直两条直角边一样长。把每条边的长度都叫 r，根据勾股定理，r²+r²=1，所以 r=√(1/2)≈0.7071。试试改成实际转 60°，两条边就变成大约 0.8660 和 0.5。</p></details>
+<details><summary>把刚才的步骤写成一条通用公式</summary>
+<p>现在要绕一根任意方向的轴转动。实际转角记为 α，单位轴向量记为 n=(nₓ,nᵧ,n_z)，三个分量的平方和为 1。要得到的 q 按 (w,x,y,z) 写。令 h=α/2，意思是先拿一半角度。</p>
+<pre>w = cos h
+x = nₓ × sin h
+y = nᵧ × sin h
+z = n_z × sin h</pre>
+<p>为什么它一定符合长度要求？后三项的平方和是 (nₓ²+nᵧ²+n_z²) × sin²h，也就是 sin²h。再加首项的平方 cos²h，恰好等于单位圆的半径平方 1。这里 sin²h 表示把 sin h 的结果平方。</p></details>
+<div class="plain"><b>一句话　</b>用半角在圆上找点。横坐标单独拿走，纵坐标沿旋转轴分成三份。切换轴时，看看 0.7071 跑到了哪个格子里。</div><h3>④ 先用起来　怎样从四个数找回车头方向？</h3>
+<p>重新设定场景。车在地图原点，初始车头朝东。地图上向东为 +X，向北为 +Y，朝天为 +Z。这里只研究绕竖直轴转动，所以按 (w,x,y,z) 写的单位四元数里，x 和 y 都是 0。w 是首项，z 是最后一项。</p>
+<p>先试一个快捷办法。对于这样的 q=(w,0,0,z)，转完后车头的单位箭头在东向和北向各占多少，可以用下面两步算。下一小节解释这两步从哪来。</p>
+<div class="eq">向东的份量 = w² − z²<br>向北的份量 = 2 × w × z</div>
+<p>把左转 90° 的 w 和 z 都填成 √(1/2)。东向得到 1/2 − 1/2 = 0，北向得到 2 × 1/2 = 1。车头正好朝北。雷达往前看 2 米，就把这两个数乘 2，柱子在地图的 (0,2) 米。</p>
+<div class="scene"><svg id="s图9" role="img" aria-label="左图是实际车头，右图是四元数的首项和末项" viewBox="0 0 640 308"></svg><label>实际左转角度<input type="range" id="调9" min="0" max="720" step="1" value="90" oninput="show(9)"><output id="数9"></output></label><div id="键9"></div><div class="read" id="读9" aria-live="polite"></div></div>
+<p>依次点 0°、360°、720°。左边的车头三次都朝东，右边那根指针先朝右、再朝左、最后又朝右。右图只画四元数里的 w 和 z，它的竖轴表示一个数字，不代表车在升高。</p>
+<div class="plain"><b>一句话　</b>四个分量一起变号，最后的朝向不变。比如 w 和 z 同时变号，平方和两数的乘积都没变。只看最终姿态也无法判断车一共转过几圈。</div>
+<h3>⑤ 拆开推导　为什么实际转 90°，填进去的却是 45°？</h3>
+<p>先把问题缩小到一根朝东的箭头。我们采用常用的 Hamilton 四元数乘法，主动旋转这根箭头，地图坐标轴保持不动。把箭头暂时写成四元数，左边乘 q，右边再乘它的逆。这个运算会把存进去的角度放大到两倍。下面一步一步验证。</p>
+<div class="scene"><svg id="qDouble" viewBox="0 0 640 280" role="img" aria-label="沿竖轴旋转的特例，左右两次相乘对平面箭头的作用"></svg>
+<label>每次用的角度 β<input type="range" id="qBeta" min="0" max="90" value="45" oninput="qSteps()"><output id="qB"></output></label>
+<button onclick="qStep(0)">先看原箭头</button><button onclick="qStep(1)">左边乘一次</button><button onclick="qStep(2)">右边再乘一次</button>
+<div class="read" id="qExplain" aria-live="polite"></div></div>
+<aside>这张图特意选了与竖轴垂直的水平箭头，所以能把中间结果也画成普通箭头。换成含竖直分量的箭头，中间结果可能带有非零首项，不能把每次乘法都当成一次实际的空间旋转。</aside>
+<details><summary>第一步　i、j、k 到底怎么乘？</summary>
+<p>现在只看地图上的三个单位箭头。把向东的箭头写作 i=(0,1,0,0)，向北写作 j=(0,0,1,0)，向上写作 k=(0,0,0,1)。第一个数填 0，后面三个数就是普通箭头的东、北、上分量。这种首项为零的四元数叫纯四元数。</p>
+<p>这三个数学单位满足下列乘法定义。普通数字仍然按平时的规则乘。字母连写代表四元数乘法，换顺序时要留意符号。</p>
+<pre>ii = jj = kk = −1
+ij = k      jk = i      ki = j
+ji = −k     kj = −i     ik = −j</pre>
+<p>顺着 i → j → k → i 的环，连续两个相乘得到下一个。反过来相乘就带负号。下一步只会用到 ki=j、ik=−j、jk=i、kk=−1。</p></details>
+<details><summary>第二步　为什么右边要乘逆？为什么不会把旋转抵消？</summary>
+<p>本题绕竖直轴转，用 q=w+zk 记录旋转。w 和 z 都是普通数，满足 w²+z²=1。k 是向上的数学单位，kk=−1。逆的意思是能与原数乘出 1，所以 q 的逆写作 q⁻¹=w−zk。</p>
+<pre>(w+zk)(w−zk) = w² − z²kk
+             = w² + z² = 1</pre>
+<p>但要转动的东向箭头 i 夹在中间。因为 ki=j 而 ik=−j，不能跨过 i 把两边凑在一起抵消。把一个箭头 v 变成 q v q⁻¹ 的好处是，最终仍是一个同样长的纯箭头。沿轴的部分保持不动，垂直轴的部分在平面中转动。</p></details>
+<details><summary>第三步　从一根朝东的箭头算出朝东、朝北两个份量</summary>
+<p>现在从头计算。初始箭头 i 向东，j 向北，k 向上。绕竖轴的单位四元数是 q=w+zk，逆是 w−zk。w 和 z 都是数字。要算的是 (w+zk) i (w−zk)。相邻字母表示相乘。</p>
+<p><b>先算左边。</b> 把括号里的每一项都乘 i。由于 ki=j，结果有一部分朝东，一部分朝北。</p>
+<pre>(w+zk)i = wi + zki = wi + zj</pre>
+<p><b>再算右边。</b> 用 wi 和 zj 分别去乘 w 和 −zk，像展开两个普通括号那样，但保留字母顺序。</p>
+<pre>(wi + zj)(w − zk)
+= w²i − wz(ik) + wzj − z²(jk)
+= w²i + wzj    + wzj − z²i
+= (w² − z²)i + 2wz j</pre>
+<p>第二行到第三行用了 ik=−j 和 jk=i。最后看 i 前的数字就是东向份量，j 前的数字就是北向份量。这就是前一节快捷办法的来源。</p></details>
+<details><summary>第四步　两倍角到底在哪里出现？</summary>
+<p>仍是绕竖直轴转一根朝东的单位箭头。把存进四元数的角度记为 β（贝塔），想让车真正转过的角度记为 α（阿尔法）。竖轴四元数的首项 w=cos β，末项 z=sin β。把它们放进刚才算出的东向和北向份量。</p>
+<pre>东 = w² − z² = cos²β − sin²β = cos(2β)
+北 = 2wz     = 2 sinβ cosβ   = sin(2β)</pre>
+<p>最后的等号叫二倍角公式。可以直接用图理解。向东的箭头先转 β 后变成 (cos β, sin β)，再沿同方向转 β，东向是原东向乘 cos β 减原北向乘 sin β，北向是原东向乘 sin β 加原北向乘 cos β。两次总共转了 2β。</p>
+<p>想得到实际转角 α，就选 2β=α，也就是 β=α/2。实际要转 90°，存入 45°。如果误填成 90°，得到 q=(0,0,0,1)，这会让原本朝东的车头转向西。</p></details>
+<details><summary>进阶选读　斜着的轴为什么也成立？</summary>
+<p>设 n 是沿任意旋转轴的单位箭头，v 是待转动的三维箭头。β 是存入的角度，令 c=cos β、s=sin β。单位四元数 q=(c,sn)，逆是 (c,−sn)。这里括号里的第一项是普通数，第二项是三个分量合成的箭头。</p>
+<p>两个四元数 (a,u)、(b,r) 相乘时，a、b 是数，u、r 是箭头。点乘 u·r 是对应分量相乘再相加，结果是数。叉乘 u×r 得到与两者垂直的箭头，方向按右手定则。把 i、j、k 的乘法表合并，就得到下面的写法。</p>
+<pre>(a,u)(b,r) = (ab−u·r, ar+bu+u×r)
+q(0,v) = (−s(n·v), cv+s(n×v))</pre>
+<p>将上式再右乘 (c,−sn)，首项为零，后三个数构成转完的箭头 v′。用 n×(n×v)=n(n·v)−v 整理可得</p>
+<pre>v′ = (c²−s²)v + 2s²n(n·v) + 2cs(n×v)</pre>
+<p>沿轴的部分记为 p=n(n·v)，剩余垂直轴的部分记为 d=v−p。代入上式，得到 v′=p+cos(2β)d+sin(2β)(n×d)。沿轴的 p 保持原样，垂直的 d 转了 2β。竖直和倾斜的轴遵守同一条规律。</p></details>
+<div class="plain"><b>一句话　</b>半角来自这种旋转运算的乘法规则。把 45° 放进四元数，用它从两侧作用在箭头上，最后的旋转效果就是 90°。</div><h3>⑥ 回到机器人项目　看到一条消息怎么读？</h3>
+<p>下表假设初始车头朝东，绕竖直向上的 Z 轴左转。左列是手算顺序，右列是 ROS 字段顺序。表里的小数均为近似值。</p>
+<table><tr><th>转角</th><th>手算 (w,x,y,z)</th><th>消息 (x,y,z,w)</th></tr><tr><td>0°</td><td>(1,0,0,0)</td><td>(0,0,0,1)</td></tr><tr><td>90°</td><td>(0.7071,0,0,0.7071)</td><td>(0,0,0.7071,0.7071)</td></tr><tr><td>180°</td><td>(0,0,0,1)</td><td>(0,0,1,0)</td></tr></table>
+<details><summary>工程备查　怎样连续旋转、求逆和插值？</summary>
+<p>采用标量在前的单位四元数和主动旋转。q₁ 表示第一次转动，q₂ 表示第二次，二者都相对固定地图轴给出。连续操作写成 q₂ ⊗ q₁，符号 ⊗ 表示四元数乘法。若给的是车体局部增量，应把增量乘在当前姿态右侧。</p>
+<p>单位四元数 q=(w,x,y,z) 的逆为 (w,−x,−y,−z)，代表反向旋转。整体变号 (−w,−x,−y,−z) 则保持原姿态。四个分量全零无效。数值计算出现小的长度偏差时，可将每项除以四个数的平方和开根号得到的长度。</p>
+<p>插值是在起点和终点间补出平滑的中间姿态。例如从 +179° 到 −179°，短路只差 2°。常用 SLERP 做球面线性插值。若起止单位四元数的四维点乘为负，可先把其中一个整体变号，选取短弧。两姿态间的最短转角为 2 acos(min(1,|q₁·q₂|))，这里 acos 是反余弦，点乘指对应四项相乘再求和。</p></details>
+<details><summary>工程备查　怎样换回旋转矩阵和轴角？</summary>
+<p>给定单位四元数 q=(w,x,y,z)，把 u=(x,y,z) 作为向量部分，v 是待转的任意箭头，× 代表叉乘。转动结果是 v′=v+2w(u×v)+2u×(u×v)。把向东、向北、向上三根单位箭头分别代入 v，转动后的三根箭头依次放进三列，就是旋转矩阵。</p>
+<p>想找短旋转的轴和角，可先在 w&lt;0 时将四项一起变号。记 L=√(x²+y²+z²)，即向量部分长度。L 非零时，单位轴为 u/L，转角为 2 atan2(L,w)。atan2 根据纵、横两个坐标读出角度，常用程序库返回弧度。L 为零代表无旋转，此时不必选轴。</p></details>
+<h3>合上公式，用三道题检查一下</h3>
+<details><summary>1　ROS 里 (x,y,z,w)=(0,0,0,1)，车转了 180° 吗？</summary>没有。按名字重排成 (w,x,y,z) 就是 (1,0,0,0)，表示相对参考姿态没有旋转。</details>
+<details><summary>2　同样转 90°，改为绕 X 轴。两个 0.7071 放在哪儿？</summary>旋转轴是 (1,0,0)，角度减半仍是 45°。按 (w,x,y,z) 写，得到 (0.7071,0.7071,0,0)。车头仍朝东，车顶方向变了。</details>
+<details><summary>3　车朝东，原地右转 90°，雷达前方 2 米在哪里？</summary>绕向上的 Z 轴，右转记为 −90°。半角为 −45°，所以 w≈0.7071，z≈−0.7071。东向 w²−z²=0，北向 2wz=−1。车和雷达都在地图原点时，柱子在 (0,−2) 米，也就是南边 2 米。</details></section><section><small>实验 10　 /　李群与李代数</small><h2>怎样沿着弯曲的方向更新？</h2><p>把所有合法的平面朝向画成一个圆，从朝右出发。蓝线沿切线直走，绿点沿圆转。先试 5°，再试 90°。</p><div class="scene"><svg role="img" aria-label="怎样沿着弯曲的方向更新？" id="s图10" viewBox="0 0 640 308"></svg><label>想转的角度<input type="range" id="调10" min="0" max="110" step="1" value="20" oninput="show(10)"><output id="数10"></output></label><div id="键10"></div><div class="read" id="读10" aria-live="polite"></div></div><div class="plain"><b>说白了　</b>可以在平直的刻度尺上算“要改多少”，再把这个量换成圆上的转动。直接沿切线走远，就会偏离合法朝向。</div><div class="gloss"><div><b>李群</b>把所有合法姿态收在一起。可以连续转动、接着再转，也能撤销。圆是最容易画出的例子。</div><div><b>李代数</b>在“不转”的位置画切线，用切线上的数记录变化。三维时用三个数记录旋转方向和大小。</div><div><b>帽子算子</b>把三个数重新排成一个矩阵，以后乘向量就能做叉乘。</div><div><b>Exp 和 Log</b>Exp 把计划的转量变成一次合法旋转。Log 从相对姿态读回一份转量，通常取较短的那条路。</div></div><details ><summary>想知道怎么算？展开看原理、例子与推导</summary>
 <p>定位程序估计车头朝向 30°，陀螺仪又测到左转 2°。平面里加一下就行。现在把车开上斜坡，三个轴会跟着车变，直接把三个欧拉角逐项相加通常会出错。那能直接给矩阵加一个数值修正吗？</p>
 <p>试着把平面 0° 和 180° 的矩阵取平均。(I + (−I))/2 得到零矩阵，把所有箭头压成零。旋转矩阵有约束，普通加法没有保证。</p>
 <h3>李群存放合法的变换</h3>
@@ -288,7 +381,7 @@ let f=axisChoice?[0,.8,.6]:[0,0,1];book(195,p=>spin(p,f,a),f);txt(475,77,axisCho
 }
 if(n===9){
 split('实际车头 · 转整角','四元数 · 走半角');for(let j=0;j<2;j++){let X=160+320*j,h=a/(j+1);cross(X,153,98);ring(X,153,88);arc(X,153,88,h,j?P:G);arr(X,153,X+88*C(h),153-88*S(h),j?P:G);if(!j)car(X,153,t);else{dot(X+88*C(h),153-88*S(h),P);txt(593,159,'w');txt(492,49,'z')}}
-txt(160,286,'车头 '+t+'°',G);txt(480,286,'(w, z) = '+xy(C(a/2),S(a/2)),P);keys=[0,90,180,360,720];msg='这里只绕 z，所以 x 和 y 分量一直为 0。'+(t===360?'车回到了起点，四元数从 (1,0,0,0) 变为 (−1,0,0,0)。':t===720?'转两圈后，四元数也回到了起点。':'四元数指针转了 '+t/2+'°。')
+txt(160,286,'车头 '+t+'°',G);txt(480,286,'(w, z) = '+xy(C(a/2),S(a/2)),P);keys=[0,90,180,270,360,720];msg='车头的东、北份量约为 '+xy(c,s)+'。雷达前方 2 米的地图位置约为 '+xy(2*c,2*s)+' 米。'+(t===360?'车回到了起点，四元数从 (1,0,0,0) 变为 (−1,0,0,0)。':t===720?'转两圈后，四元数也回到了起点。':'四元数指针转了 '+t/2+'°。')
 }
 if(n===10){
 let X=190,Y=180,r=83;cross(X,Y,104);ring(X,Y,r);line(X+r,12,X+r,282,B,2,'6 4');arc(X,Y,r,a);arr(X,Y,X+r*c,Y-r*s);dot(X+r,Y-r*a,B,7);dot(X+r*c,Y-r*s,G,6);txt(467,58,'蓝点 · 沿切线走',B);txt(467,96,'到圆心 '+fmt(Math.hypot(1,a)),B);txt(467,158,'绿点 · 沿圆弧转',G);txt(467,196,'到圆心始终为 1',G);txt(467,259,'转量 '+fmt(a)+' 弧度');keys=[0,5,45,90];msg='圆上的每个点都是一个合法朝向。'+(t<10?'很小的转动中，蓝点和绿点几乎重合。':'两条路长度相同，终点却不同。Exp 保证结果留在圆上。')+' 此处只画平面旋转 SO(2)。'
@@ -308,4 +401,21 @@ el('键'+n).innerHTML=keys.map(k=>{let [b,l]=Array.isArray(k)?k:[k,k+'°'];retur
 function pick(n,b){if(b===-999)axisChoice=1-axisChoice;else el('调'+n).value=b;show(n)}
 for(let i=1;i<=13;i++)show(i)
 
+let qStage=2;
+function qChoose(a,reset){el('qAngle').value=a;if(reset)el('qAxis').value='2';qTeach()}
+function qTeach(){
+const ang=+el('qAngle').value,b=ang*Math.PI/360,c=Math.cos(b),s=Math.sin(b),i=+el('qAxis').value,n=[[1,0,0],[0,1,0],[0,0,1],[Math.SQRT1_2,Math.SQRT1_2,0]][i],x=48+200*c,y=260-200*s;
+const num=a=>String(+a.toFixed(4)),q=[c,...n.map(a=>a*s)].map(num);
+el('qDeg').value=ang+'°';
+el('qCircle').innerHTML='<path d="M48 60 A200 200 0 0 1 248 260" stroke="#92a9b6" stroke-width="2" fill="none"/><path d="M48 36V260H272" stroke="#8496a0" fill="none" stroke-width="2"/><path d="M48 260H'+x+'" stroke="#007d70" stroke-width="7"/><path d="M'+x+' 260V'+y+'" stroke="#3069b0" stroke-width="7"/><path d="M48 260L'+x+' '+y+'" stroke="#9c4b13" stroke-width="3" stroke-dasharray="6 4"/><circle cx="'+x+'" cy="'+y+'" r="7" fill="#ce5919"/><g font-size="21" text-anchor="middle" fill="#183b50"><text x="153" y="28">半角 '+ang/2+'°</text><text x="151" y="299" fill="#007d70">横坐标 '+num(c)+'</text><text x="462" y="49" fill="#3069b0">纵坐标 '+num(s)+'</text><text x="462" y="97">轴 ('+n.map(num).join(', ')+')</text><text x="462" y="142">纵坐标 × 轴的各分量</text></g>'+q.map((a,j)=>'<rect x="328" y="'+(161+39*j)+'" width="260" height="34" rx="8" fill="'+(j?'#e0edfb':'#d7efe4')+'"/><text font-size="22" x="458" y="'+(186+39*j)+'" text-anchor="middle" fill="'+(j?'#235594':'#026859')+'">'+'wxyz'[j]+' = '+a+'</text>').join('');
+el('qCalc').textContent='按 (w, x, y, z) 写，q ≈ ('+q.join(', ')+')。'+(ang===0?'不管选哪根轴，转 0° 都是原来的姿态。':'改选旋转轴时，半角不变，所以首项 w 不变。')
+}
+function qStep(n){qStage=n;qSteps()}
+function qSteps(){
+const b=+el('qBeta').value,h=b*qStage*Math.PI/180,x=162+104*Math.cos(h),y=144-104*Math.sin(h);
+el('qB').value=b+'°';
+el('qDouble').innerHTML='<circle cx="162" cy="144" r="104" fill="none" stroke="#bccbd1" stroke-width="2"/><path d="M35 144H282M162 35V254" stroke="#98afba" stroke-width="2"/><path d="M162 144L'+(162+104*Math.cos(b*Math.PI/180))+' '+(144-104*Math.sin(b*Math.PI/180))+'" stroke="#8156ab" stroke-width="3" stroke-dasharray="7 5"/><path d="M162 144H264l-14 -7v14l14 -7" transform="rotate('+(-b*qStage)+' 162 144)" stroke="#007d70" fill="#007d70" stroke-width="5"/><g text-anchor="middle" font-size="21" fill="#173e55"><text x="162" y="25">北</text><text x="303" y="151">东</text><text x="467" y="70">'+['原箭头 i','左乘 q 后','右乘逆后'][qStage]+'</text><text x="467" y="144" font-size="40" fill="#007d70">'+b*qStage+'°</text><text x="467" y="207" fill="#8248a0">首次乘完的方向 '+b+'°</text></g>';
+el('qExplain').textContent=['起点是朝东的箭头 i。角度从 0° 开始计。','左边乘 q，箭头转到 '+b+'°。这里存入的角度 β 是 '+b+'°。','右边再乘逆，结果为 '+b+'° + '+b+'° = '+2*b+'°。逆在箭头的另一侧，两次作用没有抵消。'][qStage]
+}
+qTeach();qSteps();
 </script></html>

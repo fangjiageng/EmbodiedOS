@@ -50,6 +50,8 @@ Workspace 是用一套工具构建和加载若干包的目录。Package 是带�
 | [embodied_simulation](../ros2_ws/src/embodied_simulation/CMakeLists.txt) | ament_cmake | 安装场景、Launch、桥接配置和生成程序，串行运行[仿真验收](simulation.md)。 |
 | [embodied_interfaces](../ros2_ws/src/embodied_interfaces/CMakeLists.txt) | ament_cmake | 只注册包，无自定义消息和生成步骤。Task 07 再按实际需要引入 rosidl。 |
 
+工作区的状态监控也复用这两个语言包。`embodied_core` 注册 C++ 检查器及 gtest，`embodied_tools` 安装健康节点、参数和 Launch，运行隔离故障测试。`embodied_simulation` 在既有控制回归后运行真实监控实验。复跑命令见[监控指南](monitoring.md)。
+
 ## 跟踪一条消息
 
 打开[发布程序](../ros2_ws/src/embodied_core/src/heartbeat_publisher.cpp)。`ros2 run` 根据包索引定位程序，`rclcpp::init` 初始化上下文，构造函数创建名为 `heartbeat_publisher` 的 Node。`declare_parameter<double>` 读取启动参数 `frequency_hz`，默认 `1.0`。用浮点字面量如 `4.0`，整数 `4` 的参数类型不同。参数只读，修改频率需重启。内部函数 [heartbeat_period](../ros2_ws/src/embodied_core/src/heartbeat_period.hpp) 在转成整数纳秒前拒绝非有限值、非正值和定时器范围外的周期。

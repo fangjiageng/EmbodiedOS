@@ -2,6 +2,7 @@
 
 import math
 import re
+import signal
 from typing import Callable, TypeVar
 
 
@@ -13,6 +14,7 @@ import rclpy
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 
 from tf2_ros import Buffer, TransformListener
@@ -71,7 +73,16 @@ class Lookup:
 
 def run(name: str, configure: Callable[[Node, Lookup], None], args: list[str] | None) -> int:
     """节点只持有一个监听器，先停止执行器再释放订阅和节点."""
-    rclpy.init(args=args)
+    # 仿真 /clock 持续到达时，避免信号线程先销毁工作线程仍在使用的上下文。
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    running = True
+
+    def stop(signum, frame):
+        nonlocal running
+        running = False
+
+    signal.signal(signal.SIGINT, stop)
+    signal.signal(signal.SIGTERM, stop)
     # Buffer(node=...) 会创建查询树服务，使用节点私有名称避免多实例重名。
     node = Node(name, cli_args=['--ros-args', '-r', 'tf2_frames:=~/tf2_frames'])
     # 状态发布器用 TransformBroadcaster 发送活动边，StaticTransformBroadcaster
@@ -83,13 +94,19 @@ def run(name: str, configure: Callable[[Node, Lookup], None], args: list[str] | 
         lookup = Lookup(node)
         configure(node, lookup)
         executor.add_node(node)
-        executor.spin()
+        while running and rclpy.ok():
+            executor.spin_once(timeout_sec=0.1)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass  # Ctrl+C 或 Launch 关闭上下文。
     except ValueError as error:
         node.get_logger().error(str(error))
         return 1
     finally:
+        # 先将持续接收 /clock 的节点移出调度，再让已提交的回调通过取消息阶段。
+        # Jazzy shutdown 会先释放执行器的唤醒句柄，最后才等待线程池退出。
+        executor.remove_node(node)
+        if rclpy.ok():
+            executor.spin_once(timeout_sec=0.05)
         executor.shutdown()
         node.destroy_node()
         rclpy.try_shutdown()

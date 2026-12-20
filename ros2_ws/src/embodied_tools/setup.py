@@ -11,6 +11,8 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        ('share/' + package_name + '/config', ['config/monitoring.yaml']),
+        ('share/' + package_name + '/launch', ['launch/monitoring.launch.py']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -22,6 +24,7 @@ setup(
     # setuptools 将命令映射到模块的 main，setup.cfg 指定 ros2 run 的搜索目录。
     entry_points={
         'console_scripts': [
+            'system_health_monitor = embodied_tools.system_health_monitor:main',
             'heartbeat_subscriber = embodied_tools.heartbeat_subscriber:main',
             'tf_inspector = embodied_tools.tf_inspector:main',
             'point_transform = embodied_tools.point_transform:main',

@@ -20,6 +20,7 @@ from gz.transport13 import Node as Transport
 import numpy as np
 import pytest
 import rclpy
+from rclpy.parameter_client import AsyncParameterClient
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import JointState
@@ -262,12 +263,17 @@ class Probe:
     def topics(self):
         for topic, kind in [(self.prefix + 'clock', 'gz.msgs.Clock'), (JOINT_TOPIC, 'gz.msgs.Model')]:
             assert kind in cli('gz', 'topic', '-i', '-t', topic)
-        topics = cli('ros2', 'topic', 'list', '-t', '--no-daemon', '--spin-time', '2.5')
-        assert '/clock [rosgraph_msgs/msg/Clock]' in topics
-        assert '/joint_states [sensor_msgs/msg/JointState]' in topics
-        assert '/odom ' not in topics
-        assert cli('ros2', 'param', 'get', '/robot_state_publisher', 'use_sim_time',
-                   '--no-daemon', '--spin-time', '2.5').strip().endswith('True')
+        # 新 CLI 的 DDS 图可能尚未发现节点。复用已在接收真实数据的探针，
+        # 在单调截止时间内等服务与响应，仍检查话题类型、独占发布者及仿真时钟。
+        params = AsyncParameterClient(self.node, '/robot_state_publisher')
+        self.wait(params.services_are_ready, 'robot_state_publisher parameter services')
+        future = params.get_parameters(['use_sim_time'])
+        self.wait(future.done, 'use_sim_time response')
+        assert future.result().values[0].bool_value
+        topics = dict(self.node.get_topic_names_and_types())
+        assert topics['/clock'] == ['rosgraph_msgs/msg/Clock']
+        assert topics['/joint_states'] == ['sensor_msgs/msg/JointState']
+        assert '/odom' not in topics
         for topic, owner in [('/clock', 'clock_bridge'), ('/joint_states', 'joint_bridge'),
                              ('/tf', 'robot_state_publisher'), ('/tf_static', 'robot_state_publisher')]:
             assert [p.node_name for p in self.node.get_publishers_info_by_topic(topic)] == [owner]

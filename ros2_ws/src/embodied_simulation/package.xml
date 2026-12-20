@@ -30,6 +30,9 @@
 
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>controller_manager_msgs</test_depend>
+  <test_depend>diagnostic_msgs</test_depend>
+  <test_depend>embodied_tools</test_depend>
+  <test_depend>nav_msgs</test_depend>
   <test_depend>geometry_msgs</test_depend>
   <test_depend>python3-numpy</test_depend>
   <test_depend>python3-pytest</test_depend>
