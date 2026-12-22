@@ -48,7 +48,7 @@ Workspace 是用一套工具构建和加载若干包的目录。Package 是带�
 | [embodied_description](../ros2_ws/src/embodied_description/CMakeLists.txt) | ament_cmake | 安装 urdf、launch、rviz 资源，注册模型、无图形启动和 TF2 集成测试。详见[建模指南](robot_description.md)。 |
 | [embodied_control](../ros2_ws/src/embodied_control/setup.py) | ament_python | 安装控制配置、硬件宏、检查和演示命令。包内测试检查接口与轨迹，跨包验收见[控制指南](control.md)。 |
 | [embodied_simulation](../ros2_ws/src/embodied_simulation/CMakeLists.txt) | ament_cmake | 安装场景、Launch、桥接配置和生成程序，串行运行[仿真验收](simulation.md)。 |
-| [embodied_interfaces](../ros2_ws/src/embodied_interfaces/CMakeLists.txt) | ament_cmake | 只注册包，无自定义消息和生成步骤。Task 07 再按实际需要引入 rosidl。 |
+| [embodied_interfaces](../ros2_ws/src/embodied_interfaces/CMakeLists.txt) | ament_cmake | rosidl 生成 C++ 与 Python 类型。更改接口后重建所有消费包，重新加载工作空间，见[应用接口](robot_interfaces.md)。 |
 
 工作区的状态监控也复用这两个语言包。`embodied_core` 注册 C++ 检查器及 gtest，`embodied_tools` 安装健康节点、参数和 Launch，运行隔离故障测试。`embodied_simulation` 在既有控制回归后运行真实监控实验。复跑命令见[监控指南](monitoring.md)。
 

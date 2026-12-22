@@ -6,6 +6,7 @@
   <maintainer email="maintainer@example.org">EmbodiedOS</maintainer>
   <license>All rights reserved</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>embodied_interfaces</depend>
   <depend>rclcpp</depend>
   <depend>tf2</depend>
   <depend>tf2_ros</depend>

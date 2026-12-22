@@ -12,18 +12,20 @@ setup(
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/config', ['config/monitoring.yaml']),
-        ('share/' + package_name + '/launch', ['launch/monitoring.launch.py']),
+        ('share/' + package_name + '/launch', ['launch/monitoring.launch.py', 'launch/robot_api.launch.py']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='EmbodiedOS',
     maintainer_email='maintainer@example.org',
-    description='EmbodiedOS heartbeat, TF queries and stamped point conversion.',
+    description='EmbodiedOS diagnostics, application API, heartbeat and TF tools.',
     license='All rights reserved',
     tests_require=['pytest'],
     # setuptools 将命令映射到模块的 main，setup.cfg 指定 ros2 run 的搜索目录。
     entry_points={
         'console_scripts': [
+            'preset_client = embodied_tools.preset_client:main',
+            'robot_api = embodied_tools.robot_api:main',
             'system_health_monitor = embodied_tools.system_health_monitor:main',
             'heartbeat_subscriber = embodied_tools.heartbeat_subscriber:main',
             'tf_inspector = embodied_tools.tf_inspector:main',

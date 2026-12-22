@@ -28,6 +28,11 @@
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>xacro</exec_depend>
 
+  <test_depend>embodied_interfaces</test_depend>
+  <test_depend>rosidl_runtime_py</test_depend>
+  <test_depend>std_srvs</test_depend>
+  <test_depend>action_msgs</test_depend>
+  <test_depend>control_msgs</test_depend>
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>controller_manager_msgs</test_depend>
   <test_depend>diagnostic_msgs</test_depend>

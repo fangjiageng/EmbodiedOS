@@ -1,0 +1,13 @@
+# 仅允许已验证的名称。
+string preset_name
+---
+bool success
+string code
+string message
+bool stop_confirmed
+---
+string current_stage
+# 计划时长估计，只有实测到位后才置 1。
+float32 progress
+float32 max_joint_error_rad
+bool error_valid

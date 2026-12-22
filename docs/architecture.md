@@ -4,13 +4,13 @@
 
 工作区包含六个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
 
-`embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只向 ament 索引注册包，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
+`embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只定义和生成共享类型，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
 
 ### TF2 基础设施
 
 `robot_state_publisher` 独占模型内部变换。它由 URDF 得到固定边，由 `/joint_states` 得到活动边。普通展示以 `base_footprint` 为根。仅 `tf_demo.launch.py` 可在上方附加固定测试边 `odom → base_footprint`。真实里程计或状态估计模块接管该边时必须停用测试发布器。
 
-演示入口复用展示 Launch，按需启动 `embodied_core` 和 `embodied_tools` 的独立查询器以及点转换节点。这两个包只依赖标准 ROS 接口，不反向依赖描述包。每个消费者持有自己的 TF 缓存。感知依观测时间把光学点转入底盘系，操作模块可再转入臂座或工具系，导航将使用连续里程计参考和未来的地图参考。见[坐标系与发布职责](coordinate_system.md)。
+演示入口复用展示 Launch，按需启动 `embodied_core` 和 `embodied_tools` 的独立查询器以及点转换节点。这些 TF 工具只使用标准 ROS 接口，不反向依赖描述包。每个消费者持有自己的 TF 缓存。感知依观测时间把光学点转入底盘系，操作模块可再转入臂座或工具系，导航将使用连续里程计参考和未来的地图参考。见[坐标系与发布职责](coordinate_system.md)。
 
 ### 被动物理仿真
 
@@ -32,7 +32,13 @@
 
 [独立监控入口](monitoring.md)安装在 `embodied_tools`，单向依赖 `embodied_core`。两节点与仿真分开启动。C++ 只读 URDF、关节与里程计，按名称维护最近的有效值和各自时间，向 `/embodiedos/monitoring/components` 发布分组诊断。Python 只订阅这一路组件诊断，结合 /clock、TF2 和异步 ListControllers 结果，在 `/diagnostics` 上发布 `embodiedos/` 前缀的项目诊断。控制器管理器原来的诊断保持独立。
 
-两端使用单调时钟驱动诊断，源数据年龄按仿真时间计算。关节桥、里程计及控制器的要求由启动模式显式确定。监控既不接管控制资源，也不提供运动许可。高频反馈继续使用原始标准消息，后续正式接口可复用内部快照。
+两端使用单调时钟驱动诊断，源数据年龄按仿真时间计算。关节桥、里程计及控制器的要求由启动模式显式确定。监控既不接管控制资源，也不提供运动许可。高频反馈继续使用原始标准消息。
+
+### 应用接口与命令边界
+
+`embodied_interfaces` 通过 rosidl 生成共享类型。C++ 监控从校验后的缓存向内部话题 `/embodiedos/monitoring/observation` 输出单次完整关节采样和里程计。Python `robot_api` 合并观测、项目诊断和任务状态，独占发布 `/robot/state`。查询服务和发布者共享不可变快照。依赖方向为 core → interfaces、tools → interfaces / core / control，接口包不依赖任何业务包。
+
+[预设 Action](robot_interfaces.md)用 Task 05 的姿态和轨迹生成器调用机械臂控制器。许可、任务槽位与清理由同一执行器管理。应用与本地 Task 05 客户端互斥，控制器原生端点仍可独立调用。它不提供底盘、夹爪代理或硬件急停。启动应用不生成机器人，也不启动监控。
 
 ### 模型的下游依赖（规划）
 
@@ -95,6 +101,6 @@ EmbodiedOS/
 
 ## 跨边界约定
 
-优先复用标准消息。连续状态走 Topic，短请求用 Service，需要反馈与取消的长任务用 Action。Task 07 再根据实际数据定义字段、单位、坐标系、错误语义和兼容策略。ROS 侧负责序列化并在边界转换为独立算法可以处理的数据结构，避免模型库成为所有 ROS 包的运行依赖。
+优先复用标准消息。连续状态走 Topic，短请求用 Service，需要反馈与取消的长任务用 Action。[应用接口契约](robot_interfaces.md)定义字段、单位、坐标系和错误语义。ROS 侧负责序列化并在边界转换为独立算法可以处理的数据结构，避免模型库成为所有 ROS 包的运行依赖。
 
 `experiments/` 可以读取 `data/`、调用独立算法并写出评估结果，机器人运行路径不导入实验脚本。大型数据、权重和运行记录保存在 Git 外，仓库保留获取说明、版本与小型测试样本。`assets/` 存放可共享的静态资源，包运行时所需文件必须通过包安装并从 share 目录定位。

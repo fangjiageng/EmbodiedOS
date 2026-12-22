@@ -22,5 +22,12 @@ jobs:
           scripts/setup_env.sh --install
       - name: Build workspace
         run: scripts/build.sh
-      - name: Run package, TF2, Gazebo, monitoring and communication tests
+      - name: Check installed ROS interfaces
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source ros2_ws/install/setup.bash
+          for interface in msg/RobotState srv/GetRobotStatus action/MoveToPreset; do
+            ros2 interface show "embodied_interfaces/$interface"
+          done
+      - name: Run unit, isolated Action, cross-language and headless Gazebo tests
         run: scripts/test.sh

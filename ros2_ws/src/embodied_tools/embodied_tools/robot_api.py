@@ -1,0 +1,237 @@
+"""预设运动的唯一应用出口。所有状态写操作由一个线程顺序完成。"""
+import os
+import signal
+import socket
+import time
+
+from control_msgs.action import FollowJointTrajectory
+from embodied_control.isolation import isolate
+from embodied_control.manager import ARM_ACTION
+from embodied_interfaces.action import MoveToPreset
+from embodied_interfaces.msg import RobotState
+from embodied_interfaces.srv import GetRobotStatus
+from rcl_interfaces.msg import SetParametersResult
+import rclpy
+from rclpy.action import ActionClient, ActionServer, CancelResponse, GoalResponse
+from rclpy.clock import Clock, ClockType
+from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
+from std_srvs.srv import SetBool
+
+from .api_inputs import Inputs, Simulation, positive
+from .preset import PRESETS
+from .preset_task import PresetTask
+from .tf_common import parameter
+
+
+class RobotApi(Node):
+    def __init__(self):
+        super().__init__('robot_api')
+        self.mode = parameter(self, 'mode', 'controlled')
+        if self.mode not in ('controlled', 'passive') or not self.get_parameter('use_sim_time').value:
+            raise ValueError('仅支持仿真时钟和 controlled/passive 模式')
+        self.add_on_set_parameters_callback(lambda params: SetParametersResult(
+            successful=not any(p.name == 'use_sim_time' for p in params),
+            reason='应用接口固定使用仿真时钟'))
+        self.period = 1. / positive(self, 'state_hz', 10., 25.)
+        self.discovery_timeout = positive(self, 'discovery_timeout_s', 2.)
+        self.accept_timeout = positive(self, 'accept_timeout_s', 2.)
+        self.execution_timeout = positive(self, 'execution_timeout_s', 20., 120.)
+        self.stop_timeout = positive(self, 'stop_timeout_s', 3., 15.)
+        self.enabled = self.closing = False
+        self.task = self.lock = None
+        self.last_publish = 0.
+        self.current = RobotState()
+        self.last_flags = None
+        self.inputs = Inputs(self, self.reset)
+        self.sim = Simulation(self) if self.mode == 'controlled' else None
+        self.pub = self.create_publisher(RobotState, '/robot/state', 5)
+        self.create_service(GetRobotStatus, '/robot/get_status', self.query)
+        self.create_service(SetBool, '/robot/set_enabled', self.permit)
+        self.arm = ActionClient(self, FollowJointTrajectory, ARM_ACTION)
+        self.server = ActionServer(self, MoveToPreset, '/robot/move_to_preset', self.execute,
+                                   goal_callback=self.reserve, cancel_callback=self.cancel)
+        # 不依赖仿真是否推进。默认互斥组内没有长等待，execute 只挂起协程。
+        self.timer = self.create_timer(0.025, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def reset(self) -> None:
+        if self.sim:
+            self.sim.reset()
+        self.revoke('CLOCK_RESET')
+        if self.task:
+            self.task.after = 0.
+        self.update(force=True)
+
+    def revoke(self, reason: str) -> None:
+        self.enabled = False
+        if self.task:
+            self.task.interrupt(reason)
+        elif self.lock:
+            self.lock.close()
+            self.lock = None
+
+    def conditions(self, wall: float) -> tuple[RobotState, str]:
+        state, fault = self.inputs.read(wall)
+        if self.closing:
+            return state, 'SHUTDOWN'
+        if self.sim is None:
+            return state, 'READ_ONLY'
+        if not fault and wall >= self.sim.valid_until:
+            fault = 'SIMULATION_UNVERIFIED'
+        if not fault and self.count_publishers(self.pub.topic_name) != 1:
+            fault = 'STATE_PUBLISHER_CONFLICT'
+        if not fault and (not self.task or self.task.sent) and not self.arm.server_is_ready():
+            fault = 'CONTROLLER_UNAVAILABLE'
+        return state, fault
+
+    def update(self, force: bool = False, advance: bool = False) -> None:
+        wall = time.monotonic()
+        state, fault = self.conditions(wall)
+        if self.enabled and fault:
+            self.revoke(fault)
+        if advance and self.task:
+            if self.task.step(wall, state, fault):
+                self.task = None
+                if not self.enabled:
+                    self.revoke('DISABLED')
+                force = True
+        task = self.task
+        state.enabled = self.enabled
+        state.execution_state = task.stage if task else 'IDLE'
+        state.active_preset = task.name if task else ''
+        if task:
+            state.reason = ('STOP_UNCONFIRMED' if task.done.done()
+                            else task.cause or task.stage)
+        else:
+            state.reason = fault or self.inputs.start_error()
+            if not state.reason:
+                state.reason = 'READY' if self.enabled else 'DISABLED'
+                state.ready_for_preset = self.enabled
+        flags = (state.reason, state.execution_state, state.enabled, state.joints_valid,
+                 state.odom_valid, state.time_consistent, state.health_valid, state.health_level,
+                 state.controllers_ready, state.base_stopped)
+        if force or flags != self.last_flags or wall - self.last_publish >= self.period:
+            state.snapshot_id = self.current.snapshot_id + 1
+            self.current, self.last_flags, self.last_publish = state, flags, wall
+            self.pub.publish(state)
+
+    def tick(self) -> None:
+        if self.sim:
+            self.sim.poll(time.monotonic())
+        self.update(advance=True)
+
+    def query(self, request, response):
+        self.update()
+        response.state = self.current
+        response.has_snapshot = self.inputs.obs is not None
+        response.message = self.current.reason if response.has_snapshot else 'WAITING_OBSERVATION'
+        return response
+
+    def permit(self, request, response):
+        if not request.data:
+            self.revoke('DISABLED')
+            response.success = True
+            response.message = '许可已撤销，正在确认停止' if self.task else '许可已撤销'
+        else:
+            self.update()
+            if self.enabled:
+                response.success, response.message = True, '已启用'
+            elif self.current.reason != 'DISABLED' or self.task:
+                response.message = self.current.reason
+            else:
+                # 与 Task 05 客户端共用本机抽象 socket，避免演示与应用同时发令。
+                lock = socket.socket(socket.AF_UNIX)
+                try:
+                    lock.bind(f"\0embodied_control_{int(os.environ['ROS_DOMAIN_ID'])}")
+                except OSError as exc:
+                    lock.close()
+                    response.message = f'CONTROL_BUSY {exc}'
+                else:
+                    self.lock = lock
+                    self.enabled = response.success = True
+                    response.message = '已启用'
+        self.update()
+        return response
+
+    def reserve(self, request) -> GoalResponse:
+        self.update()
+        reason = ('UNKNOWN_PRESET' if request.preset_name not in PRESETS else
+                  'BUSY' if self.task else self.current.reason)
+        if reason != 'READY':
+            self.get_logger().warning(f'拒绝预设 {request.preset_name!r} {reason}')
+            return GoalResponse.REJECT
+        # 在任何 await 之前预留唯一槽位。之后的回调仅操作这一对象。
+        self.task = PresetTask(self, request.preset_name)
+        self.update(force=True)
+        return GoalResponse.ACCEPT
+
+    async def execute(self, handle) -> MoveToPreset.Result:
+        task = self.task
+        task.parent = handle
+        return await task.done
+
+    def cancel(self, handle) -> CancelResponse:
+        if not self.task or self.task.cause or self.task.done.done():
+            return CancelResponse.REJECT
+        if self.task.parent is not None and self.task.parent.goal_id != handle.goal_id:
+            return CancelResponse.REJECT
+        self.revoke('CANCELED')
+        self.update()
+        return CancelResponse.ACCEPT
+
+    def close(self) -> None:
+        self.closing = True
+        draining = self.task is not None
+        self.revoke('SHUTDOWN')
+        deadline = time.monotonic() + self.stop_timeout + 0.3
+        # 仅在最外层退出流程继续调度，给取消与终态应答留下有限的通信窗口。
+        while self.task and rclpy.ok() and time.monotonic() < deadline:
+            rclpy.spin_once(self, timeout_sec=0.05)
+        if self.task:
+            self.get_logger().error('退出前未确认停止，需独立核查控制器')
+        elif draining:
+            # 释放槽位后，execute 协程和 GetResult 应答仍在执行器的就绪队列中。
+            # 此时立即销毁 ActionServer 会让已请求结果的客户端一直等待。
+            deadline = min(deadline, time.monotonic() + 0.2)
+            while rclpy.ok() and time.monotonic() < deadline:
+                rclpy.spin_once(self, timeout_sec=0.02)
+        if self.lock:
+            self.lock.close()
+        if self.sim:
+            self.sim.reset()
+        self.timer.cancel()
+        self.arm.destroy()
+        self.server.destroy()
+        self.destroy_node()
+
+
+def main() -> None:
+    isolate()
+    # 在创建任何发布者之前阻止本机同域重复启动。进程退出自动释放抽象地址。
+    with socket.socket(socket.AF_UNIX) as instance:
+        try:
+            instance.bind(f"\0embodied_robot_api_{int(os.environ['ROS_DOMAIN_ID'])}")
+        except OSError as exc:
+            raise SystemExit(f'无法独占本域 robot_api，请检查已有进程 {exc}') from exc
+        run()
+
+
+def run() -> None:
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    running = True
+
+    def stop(signum, frame):
+        nonlocal running
+        running = False
+
+    signal.signal(signal.SIGINT, stop)
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        node = RobotApi()
+        try:
+            while running and rclpy.ok():
+                rclpy.spin_once(node, timeout_sec=0.1)
+        finally:
+            node.close()
+    finally:
+        rclpy.try_shutdown()

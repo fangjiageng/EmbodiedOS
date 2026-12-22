@@ -4,7 +4,7 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.1 · Task 06**。EmbodiedBot 已在 Gazebo Harmonic 中接入 ros2_control，支持独立的 C++ 状态监控与 Python 健康诊断。三个世界保留被动和受控模式，运动演示仅在隔离空场运行。见[控制指南](docs/control.md)、[监控实验](docs/monitoring.md)和[路线图](docs/roadmap.md)。
+当前为 **V0.1 · Task 07**。可通过[机器人应用接口](docs/robot_interfaces.md)观察状态、设置预设动作许可、发起和取消机械臂请求。EmbodiedBot 已在 Gazebo Harmonic 中接入 ros2_control，支持独立的 C++ 状态监控与 Python 健康诊断。三个世界保留被动和受控模式，运动演示仅在隔离空场运行。见[控制指南](docs/control.md)、[监控实验](docs/monitoring.md)和[路线图](docs/roadmap.md)。
 
 ```text
 docs/          架构、开发指南、路线图
@@ -14,8 +14,8 @@ ros2_ws/src/
   embodied_control/      仿真硬件接口、控制器、诊断与运动演示
   embodied_simulation/   Gazebo 世界、实体生成、时钟与关节桥接
   embodied_core/        C++17 状态快照、关节校验、心跳和 TF 查询
-  embodied_tools/       Python 健康汇总、监控启动、心跳和 TF 工具
-  embodied_interfaces/  接口包注册
+  embodied_tools/       Python 健康汇总、应用接口、客户端与 TF 工具
+  embodied_interfaces/  RobotState、GetRobotStatus、MoveToPreset 的 rosidl 定义
 .github/workflows/      GitHub Actions
 ```
 
@@ -88,6 +88,42 @@ ros2 topic echo /diagnostics diagnostic_msgs/msg/DiagnosticArray --once \
 ```
 
 仿真运行、服务和 TF 就绪且连续取得三组新证据后，`embodiedos/system` 显示 `ok`。暂停时诊断仍持续输出。监控不会发运动指令或自动停车。被动模式、故障注入、退出和时间语义见[监控指南](docs/monitoring.md)。
+
+## 机器人应用接口
+
+沿用上面的受控空场和只读监控，先结束键盘与自动演示。以下两个新终端均在仓库根目录加载同一环境。默认只允许本机隔离仿真，域号与分区应与已有实例一致。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+unset ROS_LOCALHOST_ONLY
+export ROS_DOMAIN_ID=97 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export GZ_PARTITION="embodied_${UID}_${ROS_DOMAIN_ID}"
+```
+
+终端 C 只启动应用层。启动后许可关闭。
+
+```bash
+ros2 launch embodied_tools robot_api.launch.py
+```
+
+终端 D 读取状态并查看一次快照。
+
+```bash
+ros2 topic echo /robot/state --once
+ros2 service call /robot/get_status embodied_interfaces/srv/GetRobotStatus '{}'
+```
+
+仅在自己的空场且没有其他操控端时，等 `reason=DISABLED` 后按需逐条执行。最后一条命令撤销本应用的预设许可。原生控制器入口不受它约束。
+
+```bash
+ros2 service call /robot/set_enabled std_srvs/srv/SetBool '{data: true}'
+ros2 run embodied_tools preset_client stowed
+ros2 run embodied_tools preset_client ready --cancel-after 0.9
+ros2 service call /robot/set_enabled std_srvs/srv/SetBool '{data: false}'
+```
+
+观察 `stop_confirmed` 并确认反馈稳定，再依次退出应用、监控和仿真。详见[四个实验与故障恢复](docs/robot_interfaces.md)。
 
 ## 展示 EmbodiedBot
 

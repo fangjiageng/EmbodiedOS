@@ -21,6 +21,11 @@ from sensor_msgs.msg import JointState
 from .manager import ARM_ACTION, GRIP_ACTION, JOINTS, WHEELS, verify, wait
 
 
+# 共享 Task 05 停车判据。单位依次为仿真秒、仿真秒、rad/s、m/s 和 rad/s。
+STOP_WINDOW, MAX_SAMPLE_GAP = 0.5, 0.16
+WHEEL_STOP, LINEAR_STOP, ANGULAR_STOP = 0.1, 0.02, 0.05
+
+
 def yaw(q):
     return math.atan2(2*(q.w*q.z + q.x*q.y), 1 - 2*(q.y*q.y + q.z*q.z))
 
@@ -188,10 +193,10 @@ class Motion(Node):
         """每次用约 100 ms 的世界位姿差分检查速度，要求连续静止 0.5 s。"""
         rows = list(self.world)
         end = rows[-1][0]
-        if end - after < 0.6 or max(map(abs, self.wheels[-1][1:])) > 0.1:
+        if end - after < 0.6 or max(map(abs, self.wheels[-1][1:])) > WHEEL_STOP:
             return False
         i = len(rows) - 1
-        while i >= 0 and rows[i][0] > end - 0.5:
+        while i >= 0 and rows[i][0] > end - STOP_WINDOW:
             j = i - 1
             while j >= 0 and rows[i][0] - rows[j][0] < 0.095:
                 j -= 1
@@ -199,7 +204,8 @@ class Motion(Node):
                 return False
             dt = rows[i][0] - rows[j][0]
             x, y, a = delta(rows[j:i+1])
-            if dt > 0.16 or math.hypot(x, y)/dt >= 0.02 or abs(a)/dt >= 0.05:
+            if (dt > MAX_SAMPLE_GAP or math.hypot(x, y)/dt >= LINEAR_STOP
+                    or abs(a)/dt >= ANGULAR_STOP):
                 return False
             i = j
         return True

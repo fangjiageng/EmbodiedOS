@@ -10,5 +10,5 @@
 | Task 04 | 搭建 Gazebo 仿真 | [三场景被动仿真](simulation.md)、时钟、关节桥、四轮接触、重置与重启 | 02、03 | 本地已验证，DART 不支持物理 mimic，远端 CI 未运行 |
 | Task 05 | 接入 ros2_control | [四轮底盘、六轴轨迹与双指控制](control.md)，验证停车、滑移与组合动作 | 04 | 本地仿真已验证，受控整场重置需重启，远端 CI 未运行 |
 | Task 06 | C++ 状态监控与 Python 健康汇总 | [快照、只读诊断与故障恢复](monitoring.md)，复用键盘、机械臂和 TF 工具 | 01、05 | 本地隔离故障与 Gazebo 集成已验证，远端 CI 未运行 |
-| Task 07 | 实现 Topic、Service、Action | 通信契约、必要的 rosidl 生成配置及调用测试 | 06 | 未开始 |
+| Task 07 | 实现 Topic、Service、Action | [状态、许可和可取消的预设动作](robot_interfaces.md)，rosidl 与跨语言测试 | 06 | 已在本地隔离夹具及 Gazebo 验证，远端 CI 未运行 |
 | Task 08 | 接入传感器 | 按标准传感器 Frame 和采集时间戳接入观测，评估滑移对轮式里程计的影响 | 03、04、07 | 未开始 |

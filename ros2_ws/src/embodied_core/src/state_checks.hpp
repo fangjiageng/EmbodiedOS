@@ -47,7 +47,11 @@ struct Snapshot
   Odom odom;
   std::string structure_error;
   std::optional<double> joint_received;
+  // 对外保留独立轴齐全的单次原始采样。分批消息仍供逐轴诊断使用。
+  Joints complete;
+  bool latest_complete{false};
 
+  bool complete_valid(double now) const;
   void joints(const Joints & msg, double now, double wall);
   void odometry(const Odom & msg, double now, double wall);
   void reset();

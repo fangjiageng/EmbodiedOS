@@ -367,7 +367,7 @@ ros2_ws/build/embodied_core/test_monitor
 
 ## 8. 后续状态接口能使用什么
 
-[Snapshot](../ros2_ws/src/embodied_core/src/state_checks.hpp)是进程内数据，其他进程不可直接读取。Task 07 可在 C++ 端从同一快照按名称组成正式消息，或在独立消费者中订阅原始标准消息。避免把诊断文本反向解析成控制状态。
+[Snapshot](../ros2_ws/src/embodied_core/src/state_checks.hpp)是进程内数据，其他进程不可直接读取。[Task 07 应用接口](robot_interfaces.md)从 C++ 读取独立轴齐全的单次采样和里程计，用内部类型化话题转交 Python。避免把诊断文本反向解析成控制状态。
 
 | 内部数据 | 来源与单位 | 必需性和时间规则 |
 | --- | --- | --- |

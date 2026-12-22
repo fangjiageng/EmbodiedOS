@@ -128,3 +128,40 @@ TEST(Monitor, TimeAndOdom)
     EXPECT_EQ(s.base.accepted, 10.);
   }
 }
+
+TEST(Monitor, ApplicationUsesOnlyCompleteFrames)
+{
+  Snapshot s = robot();
+  auto frame = sample();
+  frame.header.frame_id = "base_link";
+  s.joints(frame, 2., 9.);
+  EXPECT_TRUE(s.complete_valid(2.2));
+  EXPECT_EQ(s.complete.header.frame_id, "base_link");
+  EXPECT_FALSE(s.complete_valid(2.6));
+  frame.header.stamp.nanosec = 200000000;
+  frame.name = {"wheel"};
+  frame.position = {128.};
+  s.joints(frame, 2.2, 9.2);
+  EXPECT_FALSE(s.complete_valid(2.2));
+  EXPECT_EQ(s.complete.header.stamp.nanosec, 0u);
+  s.reset();
+  EXPECT_TRUE(s.complete.name.empty());
+  frame = sample();
+  frame.position[1] = NAN;
+  s.joints(frame, 2., 10.);
+  EXPECT_FALSE(s.complete_valid(2.));
+}
+
+TEST(Monitor, PartialThenDuplicateCannotInjectPosition)
+{
+  Snapshot s = robot();
+  auto frame = sample();
+  auto partial = frame;
+  partial.name = {"elbow"};
+  partial.position = {0.6};
+  s.joints(partial, 2., 1.);
+  frame.position[1] = NAN;
+  s.joints(frame, 2., 1.1);
+  EXPECT_FALSE(s.complete_valid(2.));
+  EXPECT_TRUE(s.complete.name.empty());
+}

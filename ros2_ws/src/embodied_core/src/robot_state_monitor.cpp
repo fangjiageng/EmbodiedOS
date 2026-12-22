@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "diagnostic_msgs/msg/diagnostic_array.hpp"
+#include "embodied_interfaces/msg/robot_state.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rosgraph_msgs/msg/clock.hpp"
 #include "std_msgs/msg/string.hpp"
@@ -16,6 +17,7 @@
 namespace embodied
 {
 using Array = diagnostic_msgs::msg::DiagnosticArray;
+using Observation = embodied_interfaces::msg::RobotState;
 using Status = diagnostic_msgs::msg::DiagnosticStatus;
 using Clock = rosgraph_msgs::msg::Clock;
 using Text = std_msgs::msg::String;
@@ -137,6 +139,9 @@ public:
     }
     publisher_ = create_publisher<Array>("/embodiedos/monitoring/components", 5);
     timer_ = create_wall_timer(std::chrono::duration<double>(1. / hz), [this]() {publish();});
+    observations_ = create_publisher<Observation>("/embodiedos/monitoring/observation", 3);
+    // 独立于低频诊断，给应用提供足够的连续样本验证停稳。
+    observation_timer_ = create_wall_timer(std::chrono::milliseconds(40), [this]() {observe();});
   }
 
 private:
@@ -151,6 +156,7 @@ private:
   {
     // 只从当前 robot_description 取得机械参数。固定关节没有独立反馈。
     urdf::Model model;
+    state_.reset();
     state_.axes.clear();
     if (!model.initString(xml)) {
       model_error_ = "invalid_urdf";
@@ -305,6 +311,29 @@ private:
     return s;
   }
 
+  void observe()
+  {
+    if (!observations_->get_subscription_count()) {return;}
+    // 与反馈回调共用单线程执行器。沿用相同的有效期和在线同步阈值。
+    const auto t = time_s();
+    const auto stamp = [](double value) {
+        return rclcpp::Time(static_cast<int64_t>(value * 1e9));
+      };
+    Observation out;
+    out.header.stamp = stamp(t);
+    out.joints = state_.complete;
+    out.odometry = state_.odom;
+    const double j = seconds(out.joints.header.stamp), o = seconds(out.odometry.header.stamp);
+    if (j > 0.) {out.joints_valid_until = stamp(j + state_.joint_age);}
+    if (o > 0.) {out.odom_valid_until = stamp(o + state_.odom_age);}
+    out.joints_valid = joints_ && joint_->get_publisher_count() == 1 && state_.complete_valid(t);
+    out.odom_valid = controlled_ && odom_->get_publisher_count() == 1 &&
+      state_.base.valid(t, state_.odom_age);
+    out.time_consistent = out.joints_valid && out.odom_valid &&
+      std::abs(j - o) <= get_parameter("max_skew_s").as_double();
+    observations_->publish(out);
+  }
+
   void publish()
   {
     // 单线程执行器下复制时没有并发写入。快照仅代表此刻可见的各路最近值。
@@ -356,6 +385,8 @@ private:
   rclcpp::Subscription<Odom>::SharedPtr odom_;
   rclcpp::Subscription<Clock>::SharedPtr clock_;
   rclcpp::Publisher<Array>::SharedPtr publisher_;
+  rclcpp::Publisher<Observation>::SharedPtr observations_;
+  rclcpp::TimerBase::SharedPtr observation_timer_;
   rclcpp::TimerBase::SharedPtr timer_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr validation_;
 };

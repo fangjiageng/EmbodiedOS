@@ -1,0 +1,4 @@
+---
+bool has_snapshot
+embodied_interfaces/RobotState state
+string message

@@ -59,11 +59,19 @@ void Snapshot::reset()
   odom = Odom{};
   structure_error.clear();
   joint_received.reset();
+  complete = Joints{};
+  latest_complete = false;
+}
+
+bool Snapshot::complete_valid(double now) const
+{
+  return latest_complete && now - seconds(complete.header.stamp) <= joint_age;
 }
 
 void Snapshot::joints(const Joints & msg, double now, double wall)
 {
   joint_received = wall;
+  latest_complete = false;
   const auto n = msg.name.size();
   // 先完整验证结构，随后才按名称更新。缺失成员沿用自己的时间戳。
   structure_error.clear();
@@ -114,6 +122,20 @@ void Snapshot::joints(const Joints & msg, double now, double wall)
     a.velocity = field(msg.velocity);
     a.effort = field(msg.effort);
     a.accept();
+  }
+  // 不能以部分关节的新时间戳覆盖其他关节。重复包不覆盖已验证的原始值。
+  const bool replay = !complete.name.empty() && seconds(complete.header.stamp) == t;
+  const bool full = std::all_of(axes.begin(), axes.end(), [&](const auto & pair) {
+      const auto & a = pair.second;
+      // 分批帧后同时间戳的整帧，可能有未重新校验的重复轴。仅可沿用已存整帧。
+      return !a.mimic.empty() || (seen.count(pair.first) && a.stamp == t &&
+             (a.reason.empty() || replay) && a.valid(now, joint_age));
+    });
+  if (full && !axes.empty()) {
+    if (t > seconds(complete.header.stamp)) {
+      complete = msg;
+    }
+    latest_complete = seconds(complete.header.stamp) == t;
   }
 }
 

@@ -1,6 +1,18 @@
 cmake_minimum_required(VERSION 3.16)
-project(embodied_interfaces LANGUAGES NONE)
+project(embodied_interfaces)
 
 find_package(ament_cmake REQUIRED)
-# 当前只注册包，Task 07 确定业务接口后再配置 rosidl。
+find_package(rosidl_default_generators REQUIRED)
+find_package(action_msgs REQUIRED)
+find_package(builtin_interfaces REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/RobotState.msg"
+  "srv/GetRobotStatus.srv"
+  "action/MoveToPreset.action"
+  DEPENDENCIES action_msgs builtin_interfaces std_msgs sensor_msgs nav_msgs)
+ament_export_dependencies(rosidl_default_runtime)
 ament_package()

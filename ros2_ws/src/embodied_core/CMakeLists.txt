@@ -3,6 +3,7 @@ project(embodied_core LANGUAGES CXX)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(embodied_interfaces REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(geometry_msgs REQUIRED)
@@ -29,7 +30,7 @@ ament_target_dependencies(tf_inspector_cpp rclcpp rcl_interfaces geometry_msgs t
 # ros2 run 在包名对应的 lib 子目录中查找可执行文件。
 add_executable(robot_state_monitor src/robot_state_monitor.cpp src/state_checks.cpp)
 ament_target_dependencies(robot_state_monitor rclcpp rcl_interfaces std_msgs diagnostic_msgs
-  sensor_msgs nav_msgs rosgraph_msgs urdf)
+  sensor_msgs nav_msgs rosgraph_msgs urdf embodied_interfaces)
 install(TARGETS robot_state_monitor heartbeat_publisher tf_inspector_cpp DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
