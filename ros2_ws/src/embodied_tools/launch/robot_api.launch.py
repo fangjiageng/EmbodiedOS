@@ -13,8 +13,10 @@ def generate_launch_description() -> LaunchDescription:
               'execution_timeout_s': '20.0', 'stop_timeout_s': '3.0'}
     args = [DeclareLaunchArgument(k, default_value=v) for k, v in values.items()]
     params = {k: ParameterValue(LaunchConfiguration(k), value_type=float) for k in values}
-    params.update(mode=LaunchConfiguration('mode'), use_sim_time=LaunchConfiguration('use_sim_time'))
+    params.update(arm_lab=ParameterValue(LaunchConfiguration('arm_lab'), value_type=bool),
+                  mode=LaunchConfiguration('mode'), use_sim_time=LaunchConfiguration('use_sim_time'))
     return LaunchDescription([
+        DeclareLaunchArgument('arm_lab', default_value='false', choices=['false', 'true']),
         DeclareLaunchArgument('mode', default_value='controlled', choices=['controlled', 'passive']),
         DeclareLaunchArgument('use_sim_time', default_value='true', choices=['true']),
         *args,

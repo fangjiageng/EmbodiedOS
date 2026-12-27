@@ -1,0 +1,12 @@
+# 两个内表面之间的净距，单位 m。下游单指坐标由 API 换算。
+float64 width_m
+---
+bool success
+string code
+string message
+bool stop_confirmed
+# 反馈过期时为 NaN，不回填目标值。
+float64 actual_width_m
+---
+string current_stage
+float64 actual_width_m

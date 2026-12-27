@@ -49,7 +49,7 @@ def start(context):
     # 只展开一次。生成节点订阅 RSP 持久发布的同一份 robot_description。
     model = description / 'urdf' / 'embodied_bot.urdf.xacro'
     controlled = arg('use_control') == 'true'
-    mappings = {'simulation': 'true'}
+    mappings = {'simulation': 'true', 'arm_lab': arg('arm_lab')}
     server_env = {}
     if controlled:
         control = get_package_share_path('embodied_control')
@@ -101,7 +101,8 @@ def start(context):
              arguments=[clock + '@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
              remappings=[(clock, '/clock')], name='clock_bridge', **common),
         Node(package='embodied_simulation', executable='robot_spawn.py',
-             parameters=[timed, {'world': world, 'paused': arg('paused') == 'true',
+             parameters=[timed, {'world': world, 'arm_lab': arg('arm_lab') == 'true',
+                                 'paused': arg('paused') == 'true',
                                  'bridge_joint_states': bool(bridge), 'use_control': controlled,
                                  **{key: float(arg(key)) for key in POSE}}], **common),
     ]
@@ -132,7 +133,7 @@ def start(context):
 
 
 def generate_launch_description() -> LaunchDescription:
-    flags = {'use_sensors': 'false', 'headless_rendering': 'true',
+    flags = {'arm_lab': 'false', 'use_sensors': 'false', 'headless_rendering': 'true',
              'use_control': 'false', 'gui': 'true', 'paused': 'false', 'use_rviz': 'false',
              'bridge_joint_states': 'true'}
     return LaunchDescription([

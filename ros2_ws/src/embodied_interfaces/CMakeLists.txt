@@ -13,6 +13,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/RobotState.msg"
   "srv/GetRobotStatus.srv"
   "action/MoveToPreset.action"
+  "action/SetGripperWidth.action"
   DEPENDENCIES action_msgs builtin_interfaces std_msgs sensor_msgs nav_msgs)
 ament_export_dependencies(rosidl_default_runtime)
 ament_package()

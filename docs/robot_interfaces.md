@@ -2,7 +2,7 @@
 
 从一个具体问题开始。你给机器人发出 `ready`，它接单了，现在能告诉用户“手臂到位”吗？先观察 `MOVING`，再看控制器结果、关节位置和速度。只有最后一组证据也通过，上层才返回成功。
 
-本文面向本机隔离的 Gazebo 空场。关闭许可只约束本应用拥有的预设目标。它无法拦截其他 ROS 客户端，也不提供硬件急停、访问控制或碰撞检测。
+本文面向本机隔离的 Gazebo 空场。关闭许可约束本应用拥有的预设与[夹爪目标](arm_kinematics.md)。它无法拦截其他 ROS 客户端，也不提供硬件急停、访问控制或碰撞检测。
 
 ## 1. 从仓库根目录启动
 
@@ -47,7 +47,7 @@ ros2 launch embodied_tools robot_api.launch.py use_sim_time:=true
 
 对于被动模式，先退出上面所有进程。A 使用 `use_control:=false`，B 和 C 都改为 `mode:=passive`。A 若关闭关节桥，B 同步指定 `bridge_joint_states:=false`。被动模式可查询状态，不能启用。C 不启动第二套控制器或监控。
 
-## 2. 先认识四个入口
+## 2. 先认识应用入口
 
 | 应用入口 | 类型 | 在本例中的角色 |
 | --- | --- | --- |
@@ -55,6 +55,7 @@ ros2 launch embodied_tools robot_api.launch.py use_sim_time:=true
 | `/robot/get_status` | [GetRobotStatus.srv](../ros2_ws/src/embodied_interfaces/srv/GetRobotStatus.srv) | Service 快速读取一次权威快照 |
 | `/robot/set_enabled` | `std_srvs/srv/SetBool` | Service 修改许可，不等待长动作结束 |
 | `/robot/move_to_preset` | [MoveToPreset.action](../ros2_ws/src/embodied_interfaces/action/MoveToPreset.action) | Action 接收预设名，反馈进度，接受定向取消并给出终态 |
+| `/robot/set_gripper_width` | [SetGripperWidth.action](../ros2_ws/src/embodied_interfaces/action/SetGripperWidth.action) | 接受净开口 m，与预设共用执行槽，见[夹爪实验](arm_kinematics.md) |
 
 把一次 Action 想成一次带任务编号的 Tool Calling。请求送达、工具接单、控制器完成、实际关节稳定是四个事件。客户端等待应答超时，控制器仍有可能已经接单。此时查原任务和反馈，避免重发造成第二次执行。只想知道最新状态时，用 Service 就够了。要持续绘制曲线，订阅 Topic 更合适。
 
@@ -188,7 +189,7 @@ colcon test-result --verbose
 | `base_stopped` | 轮速、里程计和采样连续性共同判断 | 只表示观测窗口满足底盘停车判据 |
 | `enabled` | 本应用当前许可，启动、禁用、异常及 reset 时为 false | 许可不触发轨迹，也不代表底层接口被锁住 |
 | `ready_for_preset` | 许可有效、输入及环境就绪、起点合格且空闲 | 执行中为 false。真正接单与发令仍要复查 |
-| `execution_state`、`active_preset` | 当前阶段及任务名称，空闲为 IDLE 和空串 | STOPPING 正在清理，STOP_UNCONFIRMED 保留槽位 |
+| `execution_state`、`active_preset` | 当前阶段及任务名称，夹爪任务名为 gripper，空闲为 IDLE 和空串 | STOPPING 正在清理，STOP_UNCONFIRMED 保留槽位 |
 | `reason` | 当前阻塞项、阶段或首个停止原因 | 直接拒绝原因在 API 日志中，已结束的结果由动作客户端保存 |
 
 公开与内部状态均用 reliable、volatile、KEEP_LAST，公开深度 5。新订阅者等待新样本，不把历史 READY 当作当前许可。诊断订阅同样深度 5。时钟订阅 best effort、volatile、深度 1，优先观察最近一步。服务和 Action 沿用 Jazzy 默认通信配置。外部工具应为接收设置独立墙钟超时。若 API 进程离线，旧快照无法自行改变。
@@ -197,7 +198,7 @@ colcon test-result --verbose
 
 - `GetRobotStatus` 请求为空。`has_snapshot` 表示这个时钟周期内已经见到内部观测。未收到时返回 false、`message=WAITING_OBSERVATION`。`state` 始终携带当前打包结果。有缓存但过期时，仍可能是 true，要检查各有效位。正常情况下 message 复述 state.reason。
 - `SetBool.data` 为 true 申请启用，false 撤销。`success` 表示许可操作是否生效，`message` 给出阻塞原因或正在确认停止。重复设置幂等。即使输入缺失，撤销也可执行。
-- `MoveToPreset.Goal.preset_name` 只允许 `stowed`、`ready`。不接受数组、路径和表达式。直接 REJECT 时客户端没有自定义结果。
+- `MoveToPreset.Goal.preset_name` 支持 `stowed`、`ready`、`observe` 和 `pre_grasp`，其中 `ready` 仅限空场。不接受数组、路径和表达式。直接 REJECT 时客户端没有自定义结果。
 - `Feedback.current_stage` 表示过程。`progress` 为已过仿真时间与计划时长之比，限制在 0～0.99，中断时冻结，最终验证通过才为 1。`max_joint_error_rad` 来自六个实测角度与目标之差的绝对值最大项。无有效读数时为 NaN 且 `error_valid=false`。
 - `Result.success` 只在 SUCCEEDED 为 true。`code` 为程序判断用的结果码。`message` 包含首个原因、结束时最大关节误差、稳定仿真秒和控制器反馈次数。`stop_confirmed` 仅描述本任务的机械臂停止证据。中止和取消也可能已经停稳。
 
@@ -207,7 +208,7 @@ colcon test-result --verbose
 
 [预设选择器](../ros2_ws/src/embodied_tools/embodied_tools/preset.py)直接使用 [Task 05 的姿态和轨迹工具](../ros2_ws/src/embodied_control/embodied_control/demo.py)。按 `arm_joint_1` 至 `arm_joint_6` 的顺序，从名称映射取实测起点。已核对 [URDF](../ros2_ws/src/embodied_description/urdf/arm.xacro) 的对称限位和速度约束，以及[控制器的排列和到位容差](../ros2_ws/src/embodied_control/config/controllers.yaml)。轨迹构造器检查有限性、位置限制、时间递增及五次插值峰值速度。
 
-允许零位到 stowed、stowed 到 ready 两段路径及逐轴容差内的起点。零位附近去 ready 会经过 stowed。中途取消后仍需重新检查位形是否落在允许范围。只在已验证的净空环境使用，未做路径搜索或碰撞规划。超出范围时应先排查或重新初始化独立仿真。
+本节使用零位到 stowed、stowed 到 ready 两段路径及逐轴容差内的起点。另有[经 observe 到 pre_grasp 的分支](arm_kinematics.md)。零位附近去 ready 会经过 stowed。中途取消后仍需重新检查位形是否落在允许范围。只在已验证的净空环境使用，未做路径搜索或碰撞规划。超出范围时应先排查或重新初始化独立仿真。
 
 控制器成功还需 `FollowJointTrajectory.Result.error_code=0`。每轴误差上限取自配置，当前 0.03 rad。下游终态之后重新收集关节速度，六轴均不超过 0.05 rad/s，连续达到 0.25 仿真秒才确认稳定。成功还要求期间每个轴都在目标容差内。没有关节速度时保守地不确认停止。取消后不要求到达原目标。
 
@@ -250,7 +251,7 @@ stateDiagram-v2
 | `ACCEPT_TIMEOUT`、`EXECUTION_TIMEOUT`、`STOP_UNCONFIRMED` | 查 `ros2 topic echo /arm_controller/follow_joint_trajectory/_action/status` 和关节速度 | 按旧 UUID 确认终态及新样本停稳，未确认前不再发令 |
 | `CONTROL_BUSY`、重复 API | 结束自己的旧客户端或旧 API，检查域与进程 | 每个本机域一个应用发布者，任务槽空闲 |
 
-Task 05 的 keyboard、base、arm、gripper、combined 均保留为独立调试工具。应用启用及清理期间持有它们共用的本机互斥锁。应用没有代理底盘和夹爪。直接发布 `/cmd_vel`、直接调用机械臂或夹爪的标准 Action 仍可能绕过许可。不要将这些入口与应用实验混用。
+Task 05 的 keyboard、base、arm、gripper、combined 均保留为独立调试工具。应用启用及清理期间持有它们共用的本机互斥锁。应用未代理底盘，夹爪的受管入口是 `/robot/set_gripper_width`。直接发布 `/cmd_vel`、直接调用机械臂或夹爪的标准 Action 仍可能绕过许可。不要将这些入口与应用实验混用。
 
 ## 6. 参数、生成与复测
 
@@ -273,7 +274,7 @@ Task 05 的 keyboard、base、arm、gripper、combined 均保留为独立调试�
 
 ### 接口怎样生成
 
-[接口包 CMake](../ros2_ws/src/embodied_interfaces/CMakeLists.txt)用 `rosidl_generate_interfaces` 注册三个文件。[package.xml](../ros2_ws/src/embodied_interfaces/package.xml)声明生成器、运行时、类型依赖与接口包组。生成器把字段转换成 C++ 头文件、Python 类和 ROS 序列化支持。`.srv` 的分隔线上下是请求和响应，`.action` 的两条分隔线依次划出目标、结果和反馈。
+[接口包 CMake](../ros2_ws/src/embodied_interfaces/CMakeLists.txt)用 `rosidl_generate_interfaces` 注册消息、服务和两种动作。[package.xml](../ros2_ws/src/embodied_interfaces/package.xml)声明生成器、运行时、类型依赖与接口包组。生成器把字段转换成 C++ 头文件、Python 类和 ROS 序列化支持。`.srv` 的分隔线上下是请求和响应，`.action` 的两条分隔线依次划出目标、结果和反馈。
 
 可在仓库根目录先只生成类型。修改契约后完整构建，重新加载环境并重启两端，避免旧消费者继续使用旧布局。
 

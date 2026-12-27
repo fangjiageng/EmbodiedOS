@@ -25,6 +25,23 @@ READY = (0.45, 0.32, -0.55, 0., 0.44, 0.)
 BASE = ((0.15, 0.), (-0.15, 0.), (0., 0.4), (0., -0.4), (0.12, 0.3))
 
 
+# 平行对称两指，倍率为 1、零位无间隙。单位 m，单次位置步进沿用原演示。
+MAX_WIDTH = .08
+FINGER_STEP = .002
+
+
+def finger_target(width: float) -> float:
+    if not 0. <= width <= MAX_WIDTH:
+        raise ValueError('开口应在 0 至 80 mm')
+    return width / 2
+
+
+def finger_steps(start: float, width: float) -> list[float]:
+    travel = finger_target(width) - start
+    count = max(1, math.ceil(abs(travel) / FINGER_STEP))
+    return [start + travel * i / count for i in range(1, count + 1)]
+
+
 def validate(names, points):
     """仅接受本演示的静止端点五次插值，峰值速度为平均速度的 1.875 倍。"""
     if tuple(names) != ARM or len(points) < 2:
@@ -131,16 +148,11 @@ class Demo(Motion):
 
     def fingers(self, width: float) -> float:
         """净开口以 m 表示。小步给定限制位置伺服瞬时速度，并检查物理从动指。"""
-        if not 0 <= width <= 0.08:
-            raise ValueError('开口应在 0 至 80 mm')
-        start = self.q[FINGERS[0]]
-        travel = width/2 - start
-        count = max(1, math.ceil(abs(travel)/0.002))
-        for i in range(1, count+1):
+        for position in finger_steps(self.q[FINGERS[0]], width):
             goal = ParallelGripperCommand.Goal()
             goal.command.header.stamp = self.get_clock().now().to_msg()
             goal.command.name = [FINGERS[0]]
-            goal.command.position = [start + travel*i/count]
+            goal.command.position = [position]
             self.begin(self.grip, goal)
             result = self.finish(4)
             if result.stalled or not result.reached_goal:

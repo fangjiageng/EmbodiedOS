@@ -43,6 +43,7 @@
   <xacro:if value="${'$(arg control_file)' != ''}">
     <xacro:include filename="$(arg control_file)"/>
   </xacro:if>
+  <xacro:arg name="arm_lab" default="false"/>
   <xacro:arg name="sensor_file" default=""/>
   <xacro:arg name="image_width" default="640"/>
   <xacro:arg name="image_height" default="480"/>

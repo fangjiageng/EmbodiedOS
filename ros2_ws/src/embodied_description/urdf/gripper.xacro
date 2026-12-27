@@ -16,6 +16,14 @@
       <xacro:box_body m="0.06" x="${finger_length}" y="${finger_width}" z="0.026"
                       xyz="${finger_length/2} 0 0" color="alloy"/>
     </link>
+    <!-- 实验视图标出内表面中心。空 Link 仅用于 TF，不参与动力学。 -->
+    <xacro:if value="$(arg arm_lab)">
+      <link name="${side}_pad"/>
+      <joint name="${side}_pad_joint" type="fixed">
+        <parent link="${side}_finger_link"/><child link="${side}_pad"/>
+        <origin xyz="${finger_length/2} ${-sign*finger_width/2} 0"/>
+      </joint>
+    </xacro:if>
   </xacro:macro>
 
   <xacro:macro name="parallel_gripper" params="parent">

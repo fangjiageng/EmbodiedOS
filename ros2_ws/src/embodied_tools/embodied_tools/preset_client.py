@@ -5,14 +5,21 @@ import time
 
 from action_msgs.msg import GoalStatus
 from embodied_control.isolation import isolate
-from embodied_interfaces.action import MoveToPreset
+from embodied_interfaces.action import MoveToPreset, SetGripperWidth
 import rclpy
 from rclpy.action import ActionClient
 
 
-def main() -> int:
+def gripper_main() -> int:
+    return main(gripper=True)
+
+
+def main(gripper: bool = False) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument('preset')
+    if gripper:
+        parser.add_argument('width_m', type=float, help='两指净开口，单位 m')
+    else:
+        parser.add_argument('preset')
     parser.add_argument('--cancel-after', type=float, help='收到 MOVING 后等待的单调秒')
     args = parser.parse_args()
     if args.cancel_after is not None and not (math.isfinite(args.cancel_after)
@@ -20,8 +27,14 @@ def main() -> int:
         parser.error('取消延迟应在 0 到 120 秒内')
     isolate()
     rclpy.init()
-    node = rclpy.create_node('preset_client')
-    client = ActionClient(node, MoveToPreset, '/robot/move_to_preset')
+    if gripper:
+        action, topic = SetGripperWidth, '/robot/set_gripper_width'
+        goal = action.Goal(width_m=args.width_m)
+    else:
+        action, topic = MoveToPreset, '/robot/move_to_preset'
+        goal = action.Goal(preset_name=args.preset)
+    node = rclpy.create_node('gripper_client' if gripper else 'preset_client')
+    client = ActionClient(node, action, topic)
     moving = None
 
     def feedback(msg):
@@ -29,6 +42,9 @@ def main() -> int:
         f = msg.feedback
         if moving is None and f.current_stage == 'MOVING':
             moving = time.monotonic()
+        if gripper:
+            print(f'{f.current_stage} width_m={f.actual_width_m:.6f}', flush=True)
+            return
         print(f'{f.current_stage} progress={f.progress:.3f} '
               f'error_rad={f.max_joint_error_rad:.5f}', flush=True)
 
@@ -40,9 +56,8 @@ def main() -> int:
 
     try:
         if not client.wait_for_server(timeout_sec=5):
-            raise TimeoutError('未发现 /robot/move_to_preset')
-        handle = wait(client.send_goal_async(MoveToPreset.Goal(preset_name=args.preset),
-                                             feedback_callback=feedback), 5)
+            raise TimeoutError(f'未发现 {topic}')
+        handle = wait(client.send_goal_async(goal, feedback_callback=feedback), 5)
         if not handle.accepted:
             print('Goal 被拒绝，请查看 /robot/get_status 和服务端日志')
             return 2

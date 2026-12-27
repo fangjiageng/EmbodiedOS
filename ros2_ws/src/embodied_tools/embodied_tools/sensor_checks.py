@@ -37,8 +37,11 @@ def depth_stats(data: np.ndarray) -> dict:
                 outside=int((np.isfinite(z) & (z != 0) & ~valid).sum()), pixels=z.size)
 
 
-def inspect(key: str, msg, size: tuple[int, int]) -> tuple[str, dict]:
-    if msg.header.frame_id != STREAMS[key][2]:
+def inspect(key: str, msg, size: tuple[int, int], *, wrist: bool = False) -> tuple[str, dict]:
+    expected = STREAMS[key][2]
+    if wrist and expected == OPTICAL:
+        expected = 'wrist_optical_frame'
+    if msg.header.frame_id != expected:
         return 'wrong_frame', {'frame': msg.header.frame_id}
     if key in ('rgb', 'depth', 'info') and (msg.width, msg.height) != size:
         return 'wrong_dimensions', {}

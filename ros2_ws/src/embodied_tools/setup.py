@@ -12,7 +12,8 @@ setup(
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/config', ['config/monitoring.yaml']),
-        ('share/' + package_name + '/launch', ['launch/monitoring.launch.py', 'launch/robot_api.launch.py']),
+        ('share/' + package_name + '/launch',
+         ['launch/monitoring.launch.py', 'launch/robot_api.launch.py']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -26,6 +27,8 @@ setup(
         'console_scripts': [
             'sensor_monitor = embodied_tools.sensor_monitor:main',
             'preset_client = embodied_tools.preset_client:main',
+            'arm_state = embodied_tools.arm_state:main',
+            'gripper_client = embodied_tools.preset_client:gripper_main',
             'robot_api = embodied_tools.robot_api:main',
             'system_health_monitor = embodied_tools.system_health_monitor:main',
             'heartbeat_subscriber = embodied_tools.heartbeat_subscriber:main',

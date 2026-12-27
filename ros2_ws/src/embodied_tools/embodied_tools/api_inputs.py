@@ -5,7 +5,7 @@ import time
 from controller_manager_msgs.srv import ListHardwareComponents
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus as D
 from embodied_control.client import ANGULAR_STOP, LINEAR_STOP, STOP_WINDOW, WHEEL_STOP
-from embodied_control.manager import ARM, WHEELS
+from embodied_control.manager import ARM, FINGERS, WHEELS
 from embodied_interfaces.msg import RobotState
 from rcl_interfaces.srv import GetParameters
 from rclpy.node import Node
@@ -30,6 +30,8 @@ class Simulation:
     """异步检查世界和仿真硬件身份，绝不以看见 Action 名称代替。"""
 
     def __init__(self, node: Node):
+        self.profile = parameter(node, 'arm_lab', False)
+        self.lab = False
         self.world = node.create_client(GetParameters, '/robot_spawn/get_parameters')
         self.hardware = node.create_client(
             ListHardwareComponents, '/controller_manager/list_hardware_components')
@@ -60,13 +62,23 @@ class Simulation:
                 self.reset()
                 return
             fields, parts = a.result().values, b.result().component
-            valid = (len(fields) == 2 and fields[0].string_value == 'empty_world'
+            identity = len(fields) == 2 and fields[0].string_value == 'empty_world'
+            if self.profile:
+                # 实验室只接受整机的默认出生点和显式腕部配置，普通入口仍限定空场。
+                self.lab = fields[0].string_value == 'manipulation_lab' if fields else False
+                identity = (len(fields) == 7 and fields[0].string_value in
+                            ('empty_world', 'manipulation_lab') and fields[2].bool_value
+                            and [v.double_value for v in fields[3:]] == [0., 0., .003, 0.])
+            valid = (identity
                      and fields[1].bool_value and len(parts) == 1
                      and parts[0].name == 'EmbodiedBotSim' and parts[0].state.label == 'active')
             self.valid_until = wall + 2.5 if valid else 0.
         if wall - self.sent >= 1.:
             self.sent = wall
-            request = GetParameters.Request(names=['world', 'use_control'])
+            names = ['world', 'use_control']
+            if self.profile:
+                names += ['arm_lab', 'spawn_x', 'spawn_y', 'spawn_z', 'spawn_yaw']
+            request = GetParameters.Request(names=names)
             self.pending = [(self.world, self.world.call_async(request)),
                             (self.hardware, self.hardware.call_async(ListHardwareComponents.Request()))]
 
@@ -79,6 +91,7 @@ class Inputs:
         self.health_timeout = positive(node, 'health_timeout_s', 1.5)
         self.base = Window(STOP_WINDOW)
         self.arm = Window(positive(node, 'settle_s', 0.25, 2.))
+        self.grip = Window(self.arm.duration)
         self.clear()
         node.create_subscription(Clock, '/clock', self.tick,
                                  QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
@@ -93,6 +106,9 @@ class Inputs:
         self.health_stamp = Time().to_msg()
         self.base.clear()
         self.arm.clear()
+        self.grip.clear()
+        self.finger_velocity_valid = False
+        self.fingers = ()
         self.q = ()
 
     def tick(self, msg: Clock) -> None:
@@ -125,6 +141,13 @@ class Inputs:
                 or not all(math.isfinite(pos.get(k, math.nan)) for k in required)):
             m.joints_valid = False
         self.q = tuple(pos[k] for k in ARM) if m.joints_valid else ()
+        self.fingers = tuple(pos.get(k, math.nan) for k in FINGERS)
+        # 双指均需实测，停止阈值 1 mm/s。独立旧版机械臂客户端不要求从动指输入。
+        self.finger_velocity_valid = (len(j.velocity) == len(j.name) and all(
+            math.isfinite(vel.get(k, math.nan)) for k in FINGERS))
+        slow = (m.joints_valid and self.finger_velocity_valid
+                and all(abs(vel.get(k, math.inf)) <= .001 for k in FINGERS))
+        self.grip.update(seconds(j.header.stamp), self.valid_fingers() and slow)
         # 速度缺失仍可展示位置，但无法证明停止。重复时间戳不能累计窗口。
         arm_slow = all(abs(vel.get(k, math.inf)) <= STOP_SPEED for k in ARM)
         self.arm.update(seconds(j.header.stamp), m.joints_valid and arm_slow)
@@ -161,9 +184,11 @@ class Inputs:
         if not clock_ok:
             self.base.clear()
             self.arm.clear()
+            self.grip.clear()
             return out, self.clock.state(wall).upper()
         if not out.joints_valid:
             self.arm.clear()
+            self.grip.clear()
         if not out.time_consistent:
             self.base.clear()
             return out, 'UNSYNCED' if out.joints_valid and out.odom_valid else 'DATA_STALE'
@@ -177,7 +202,12 @@ class Inputs:
             return out, 'BASE_MOVING'
         return out, ''
 
-    def start_error(self) -> str:
+    def valid_fingers(self) -> bool:
+        return (len(self.fingers) == 2 and self.finger_velocity_valid
+                and all(-.00001 <= x <= .04001 for x in self.fingers)
+                and abs(self.fingers[0] - self.fingers[1]) < .0015)
+
+    def start_error(self, lab: bool = False) -> str:
         if not self.arm.ready:
             return 'ARM_NOT_STABLE'
-        return '' if supported(self.q) else 'UNSUPPORTED_START'
+        return '' if supported(self.q, lab) else 'UNSUPPORTED_START'

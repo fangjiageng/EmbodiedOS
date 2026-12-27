@@ -1,13 +1,15 @@
 """预设运动的唯一应用出口。所有状态写操作由一个线程顺序完成。"""
+import math
 import os
 import signal
 import socket
 import time
 
-from control_msgs.action import FollowJointTrajectory
+from control_msgs.action import FollowJointTrajectory, ParallelGripperCommand
 from embodied_control.isolation import isolate
-from embodied_control.manager import ARM_ACTION
-from embodied_interfaces.action import MoveToPreset
+from embodied_control.manager import ARM_ACTION, GRIP_ACTION
+from embodied_control.demo import finger_target
+from embodied_interfaces.action import MoveToPreset, SetGripperWidth
 from embodied_interfaces.msg import RobotState
 from embodied_interfaces.srv import GetRobotStatus
 from rcl_interfaces.msg import SetParametersResult
@@ -20,7 +22,7 @@ from std_srvs.srv import SetBool
 
 from .api_inputs import Inputs, Simulation, positive
 from .preset import PRESETS
-from .preset_task import PresetTask
+from .preset_task import PresetTask, WidthTask
 from .tf_common import parameter
 
 
@@ -49,6 +51,10 @@ class RobotApi(Node):
         self.create_service(GetRobotStatus, '/robot/get_status', self.query)
         self.create_service(SetBool, '/robot/set_enabled', self.permit)
         self.arm = ActionClient(self, FollowJointTrajectory, ARM_ACTION)
+        self.gripper = ActionClient(self, ParallelGripperCommand, GRIP_ACTION)
+        self.width_server = ActionServer(
+            self, SetGripperWidth, '/robot/set_gripper_width', self.execute,
+            goal_callback=self.reserve, cancel_callback=self.cancel)
         self.server = ActionServer(self, MoveToPreset, '/robot/move_to_preset', self.execute,
                                    goal_callback=self.reserve, cancel_callback=self.cancel)
         # 不依赖仿真是否推进。默认互斥组内没有长等待，execute 只挂起协程。
@@ -82,6 +88,17 @@ class RobotApi(Node):
             fault = 'STATE_PUBLISHER_CONFLICT'
         if not fault and (not self.task or self.task.sent) and not self.arm.server_is_ready():
             fault = 'CONTROLLER_UNAVAILABLE'
+        if not fault and self.sim.lab:
+            # 停车窗口不能排除以前开动过的底盘。桌边还要限制相对出生点的里程计漂移。
+            pose = state.odometry.pose.pose
+            if not (math.hypot(pose.position.x, pose.position.y) < .005
+                    and abs(pose.orientation.z) < .005):
+                fault = 'BASE_DISPLACED'
+        if not fault and isinstance(self.task, WidthTask):
+            if not self.inputs.valid_fingers():
+                fault = 'FINGER_FEEDBACK_INVALID'
+            elif not self.gripper.server_is_ready():
+                fault = 'GRIPPER_UNAVAILABLE'
         return state, fault
 
     def update(self, force: bool = False, advance: bool = False) -> None:
@@ -103,7 +120,7 @@ class RobotApi(Node):
             state.reason = ('STOP_UNCONFIRMED' if task.done.done()
                             else task.cause or task.stage)
         else:
-            state.reason = fault or self.inputs.start_error()
+            state.reason = fault or self.inputs.start_error(self.sim.lab)
             if not state.reason:
                 state.reason = 'READY' if self.enabled else 'DISABLED'
                 state.ready_for_preset = self.enabled
@@ -155,17 +172,29 @@ class RobotApi(Node):
 
     def reserve(self, request) -> GoalResponse:
         self.update()
-        reason = ('UNKNOWN_PRESET' if request.preset_name not in PRESETS else
-                  'BUSY' if self.task else self.current.reason)
+        reason = 'BUSY' if self.task else self.current.reason
+        width = isinstance(request, SetGripperWidth.Goal)
+        if reason == 'READY':
+            if width:
+                try:
+                    finger_target(request.width_m)
+                except ValueError:
+                    reason = 'INVALID_WIDTH'
+                if not self.gripper.server_is_ready() or not self.inputs.grip.ready:
+                    reason = 'GRIPPER_UNAVAILABLE_OR_MOVING'
+            elif (request.preset_name not in PRESETS or
+                  (self.sim.lab and request.preset_name == 'ready')):
+                reason = 'UNKNOWN_PRESET'
         if reason != 'READY':
-            self.get_logger().warning(f'拒绝预设 {request.preset_name!r} {reason}')
+            self.get_logger().warning(f'拒绝请求 {request!r} {reason}')
             return GoalResponse.REJECT
         # 在任何 await 之前预留唯一槽位。之后的回调仅操作这一对象。
-        self.task = PresetTask(self, request.preset_name)
+        self.task = (WidthTask(self, request.width_m) if width else
+                     PresetTask(self, request.preset_name))
         self.update(force=True)
         return GoalResponse.ACCEPT
 
-    async def execute(self, handle) -> MoveToPreset.Result:
+    async def execute(self, handle) -> MoveToPreset.Result | SetGripperWidth.Result:
         task = self.task
         task.parent = handle
         return await task.done
@@ -200,6 +229,8 @@ class RobotApi(Node):
         if self.sim:
             self.sim.reset()
         self.timer.cancel()
+        self.width_server.destroy()
+        self.gripper.destroy()
         self.arm.destroy()
         self.server.destroy()
         self.destroy_node()

@@ -8,11 +8,13 @@ import uuid
 
 from action_msgs.msg import GoalStatus as S
 from control_msgs.action import FollowJointTrajectory as Follow
+from control_msgs.action import ParallelGripperCommand as Grip
 from controller_manager_msgs.msg import HardwareComponentState
 from controller_manager_msgs.srv import ListHardwareComponents
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus as D
-from embodied_control.manager import ARM, ARM_ACTION, WHEELS
+from embodied_control.manager import ARM, ARM_ACTION, GRIP_ACTION, WHEELS
 from embodied_interfaces.action import MoveToPreset as Move
+from embodied_interfaces.action import SetGripperWidth as Width
 from embodied_interfaces.msg import RobotState
 from embodied_interfaces.srv import GetRobotStatus
 import rclpy
@@ -48,6 +50,22 @@ def test_faults(monkeypatch, tmp_path):
         query = n.create_client(GetRobotStatus, '/fixture/status')
         clients = [ActionClient(n, Move, '/fixture/move') for _ in range(2)]
 
+        grip = ActionClient(n, Width, '/fixture/width')
+        stack.callback(grip.destroy)
+        gripper_requests = []
+        stalled = True
+
+        async def run_grip(handle):
+            gripper_requests.append(handle)
+            if stalled:
+                handle.abort()
+                return Grip.Result(stalled=True)
+            done = Future()
+            children.append((handle, done))
+            await done
+            handle.canceled()
+            return Grip.Result()
+
         def hardware(_, response):
             part = HardwareComponentState(name='EmbodiedBotSim')
             part.state.label = 'active'
@@ -66,9 +84,9 @@ def test_faults(monkeypatch, tmp_path):
                 m = RobotState(joints_valid=complete, odom_valid=True, time_consistent=True)
                 m.header.stamp = m.joints.header.stamp = m.odometry.header.stamp = stamp
                 m.joints_valid_until = m.odom_valid_until = Time(seconds=sim + 0.5).to_msg()
-                m.joints.name = [*WHEELS, *ARM, 'left_finger_joint']
-                m.joints.position = [0.] * 11
-                m.joints.velocity = [0.] * 11
+                m.joints.name = [*WHEELS, *ARM, 'left_finger_joint', 'right_finger_joint']
+                m.joints.position = [0.] * 12
+                m.joints.velocity = [0.] * 12
                 m.odometry.twist.twist.linear.x = 0.2 if moving else 0.
                 obs.publish(m)
             if healthy:
@@ -121,6 +139,8 @@ def test_faults(monkeypatch, tmp_path):
                               callback_group=MutuallyExclusiveCallbackGroup(),
                               cancel_callback=cancel)
         stack.callback(server.destroy)
+        gripper = ActionServer(n, Grip, '/fixture/finger', run_grip, cancel_callback=cancel)
+        stack.callback(gripper.destroy)
 
         def finish_cancels():
             for handle, done in children:
@@ -132,6 +152,7 @@ def test_faults(monkeypatch, tmp_path):
                   '/diagnostics': 'health', '/robot/state': 'state',
                   '/robot/get_status': 'status', '/robot/set_enabled': 'enable',
                   '/robot/move_to_preset': 'move', ARM_ACTION: 'arm',
+                  '/robot/set_gripper_width': 'width', GRIP_ACTION: 'finger',
                   '/robot_spawn/get_parameters': 'robot_spawn/get_parameters',
                   '/controller_manager/list_hardware_components': 'hardware'}
         cmd = ['ros2', 'run', 'embodied_tools', 'robot_api', '--ros-args',
@@ -296,6 +317,31 @@ def test_faults(monkeypatch, tmp_path):
         assert end(f, 'CLOCK_RESET').stop_confirmed
         wait(lambda: state[-1].reason == 'DISABLED')
         assert not state[-1].enabled
+
+        # 空载堵转不能进入下一步。执行中丢反馈时撤销许可，按下游 UUID 取消。
+        wait(grip.server_is_ready)
+        for bad in (-.01, float('nan'), .081):
+            assert not result(grip.send_goal_async(Width.Goal(width_m=bad))).accepted
+        for error in ('STALLED', 'DATA_STALE'):
+            wait(lambda: state[-1].reason == 'DISABLED')
+            assert permit(True).success
+            assert not result(grip.send_goal_async(Width.Goal(width_m=.081))).accepted
+            before = len(gripper_requests)
+            h = result(grip.send_goal_async(Width.Goal(width_m=.06)))
+            assert h.accepted
+            f = h.get_result_async()
+            if not stalled:
+                wait(lambda: state[-1].execution_state == 'MOVING')
+                assert not result(submit()).accepted
+                complete = False
+                wait(lambda: not state[-1].enabled)
+                assert not result(submit()).accepted
+                complete = True
+            assert end(f, error).stop_confirmed
+            assert len(gripper_requests) == before + 1
+            if not stalled:
+                assert cancels[-1] == bytes(gripper_requests[-1].goal_id.uuid)
+            stalled = False
 
         # Ctrl+C 不能只完成下游清理，还要让已等待结果的上游客户端收到终态。
         f = start()

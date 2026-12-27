@@ -1,4 +1,4 @@
-"""应用只开放已验证的两段关节空间路径，所有角度单位为 rad。"""
+"""应用只开放已验证的关节空间路径，所有角度单位为 rad。"""
 import math
 from typing import Sequence
 
@@ -9,8 +9,12 @@ from embodied_control.demo import READY, STOWED, trajectory
 from embodied_control.manager import ARM
 import yaml
 
-PRESETS = {'stowed': STOWED, 'ready': READY}
+# 经 stowed 分支进入观察位，再沿固定关节线段伸向桌面。单位 rad。
+OBSERVE = (0., 0., 0., 0., .61, 0.)
+PRE_GRASP = (0., .95, -1.63, 0., 1.25, 0.)
+PRESETS = {'stowed': STOWED, 'ready': READY, 'observe': OBSERVE, 'pre_grasp': PRE_GRASP}
 ZERO = (0.,) * len(ARM)
+SEGMENTS = ((ZERO, STOWED), (STOWED, READY), (STOWED, OBSERVE), (OBSERVE, PRE_GRASP))
 
 
 def tolerances() -> tuple[tuple[float, ...], float]:
@@ -33,19 +37,37 @@ def near_segment(q: Sequence[float], start: tuple, end: tuple) -> bool:
     return all(abs(a - b - u * d) <= e for a, b, d, e in zip(q, start, delta, GOAL))
 
 
-def supported(q: Sequence[float]) -> bool:
-    return (len(q) == len(ARM) and all(map(math.isfinite, q))
-            and (near_segment(q, ZERO, STOWED) or near_segment(q, STOWED, READY)))
+def route(q: Sequence[float], name: str, lab: bool = False) -> list[tuple]:
+    """取消时允许从线段中间退回端点，不直接跨过未经验证的拐角。"""
+    if (len(q) != len(ARM) or not all(map(math.isfinite, q)) or name not in PRESETS
+            or (lab and name == 'ready')):
+        raise ValueError('无效起点或该场景不支持目标')
+    target = PRESETS[name]
+    for start, end in SEGMENTS:
+        if lab and end == READY:
+            continue
+        if not near_segment(q, start, end):
+            continue
+        if target in (start, end):
+            return [target]
+        if end == PRE_GRASP:
+            return [OBSERVE, STOWED] + ([READY] if target == READY else [])
+        if target == PRE_GRASP:
+            return ([STOWED] if end != OBSERVE else []) + [OBSERVE, PRE_GRASP]
+        return [STOWED, target]
+    raise ValueError('起点超出已验证关节路径')
 
 
-def plan(q: Sequence[float], name: str) -> tuple[FollowJointTrajectory.Goal, float]:
-    if name not in PRESETS or not supported(q):
-        raise ValueError('未知预设或起点超出已验证范围')
-    targets = [PRESETS[name]]
-    if name == 'ready' and not near_segment(q, STOWED, READY):
-        targets.insert(0, STOWED)
-    # 沿用 Task 05 限位、速度和五次插值校验。同姿态也发送保持目标并验证。
-    return trajectory(tuple(q), targets)
+def supported(q: Sequence[float], lab: bool = False) -> bool:
+    try:
+        route(q, 'stowed', lab)
+        return True
+    except ValueError:
+        return False
+
+
+def plan(q: Sequence[float], name: str, lab: bool = False) -> tuple[FollowJointTrajectory.Goal, float]:
+    return trajectory(tuple(q), route(q, name, lab))
 
 
 class Window:

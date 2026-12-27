@@ -38,7 +38,7 @@
 
 `embodied_interfaces` 通过 rosidl 生成共享类型。C++ 监控从校验后的缓存向内部话题 `/embodiedos/monitoring/observation` 输出单次完整关节采样和里程计。Python `robot_api` 合并观测、项目诊断和任务状态，独占发布 `/robot/state`。查询服务和发布者共享不可变快照。依赖方向为 core → interfaces、tools → interfaces / core / control，接口包不依赖任何业务包。
 
-[预设 Action](robot_interfaces.md)用 Task 05 的姿态和轨迹生成器调用机械臂控制器。许可、任务槽位与清理由同一执行器管理。应用与本地 Task 05 客户端互斥，控制器原生端点仍可独立调用。它不提供底盘、夹爪代理或硬件急停。启动应用不生成机器人，也不启动监控。
+[预设 Action](robot_interfaces.md)用 Task 05 的姿态和轨迹生成器调用机械臂控制器。许可、任务槽位与清理由同一执行器管理。应用与本地 Task 05 客户端互斥，控制器原生端点仍可独立调用。[净开口 Action](arm_kinematics.md)复用同一执行槽，驱动标准平行夹爪控制器。应用不代理底盘，也不提供硬件急停。启动应用不生成机器人，也不启动监控。
 
 ### 传感器与独立回放
 
