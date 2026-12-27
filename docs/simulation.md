@@ -2,6 +2,8 @@
 
 本文对应默认的 `use_control:=false`，观察重力、惯性、接触和自然消能。机器人没有驱动、制动、机械臂保姿或夹爪控制器。先看空场中的自由落地，再进入室内和工作台场景。机器人尺寸的来源见[建模指南](robot_description.md)。
 
+此入口默认 `use_sensors:=false`。指定 `use_sensors:=true` 时，只在当次世界副本里加载 Sensors 与 Imu，传感器配置从同一个机器人描述展开。整机、降分辨率、EGL 和只读回放见[传感器指南](sensors.md)。
+
 ## 安装与复现
 
 在仓库根目录执行。Ubuntu 24.04 使用 ROS 2 Jazzy 的 vendor 包和系统 Python。首次配置 rosdep 见[开发指南](development.md)。常规安装可用 `scripts/setup_env.sh --install`，由 rosdep 按清单安装，包括 ros_gz_sim、ros_gz_bridge、Gazebo 和 Python Protobuf。已有可用本地依赖时直接检查即可。

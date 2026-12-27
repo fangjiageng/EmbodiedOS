@@ -2,12 +2,16 @@
 
 import math
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
 from ament_index_python.packages import get_package_prefix, get_package_share_path
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction, Shutdown
 from launch.actions import SetEnvironmentVariable, UnsetEnvironmentVariable
+from launch.actions import RegisterEventHandler
+from launch.event_handlers import OnShutdown
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -55,6 +59,28 @@ def start(context):
         plugin = get_package_prefix('gz_ros2_control') + '/lib'
         server_env['GZ_SIM_SYSTEM_PLUGIN_PATH'] = os.pathsep.join(
             [plugin, os.environ.get('GZ_SIM_SYSTEM_PLUGIN_PATH', '')])
+    sensors = arg('use_sensors') == 'true'
+    extra = []
+    options = []
+    if sensors:
+        # 在选中的世界副本里各加载一次系统。关闭时保持原世界和无渲染开销。
+        for name in ('Sensors', 'Imu'):
+            plugin = ET.SubElement(scene, 'plugin', name='gz::sim::systems::' + name,
+                                   filename=f'gz-sim-{name.lower()}-system')
+            if name == 'Sensors':
+                ET.SubElement(plugin, 'render_engine').text = 'ogre2'
+        tmp = TemporaryDirectory(prefix='embodied_world_')
+        path = Path(tmp.name) / path.name
+        root = ET.Element('sdf', version='1.11')
+        root.append(scene)
+        ET.ElementTree(root).write(path)
+        extra.append(RegisterEventHandler(OnShutdown(on_shutdown=[
+            OpaqueFunction(function=lambda context: tmp.cleanup())])))
+        if arg('headless_rendering') == 'true':
+            options.append('--headless-rendering')
+        width, height = arg('resolution').split('x')
+        mappings.update(sensor_file=str(share / 'config/sensors.xacro'),
+                        image_width=width, image_height=height)
     urdf = xacro.process_file(str(model), mappings=mappings).toxml()
     clock = f'/world/{world}/clock'
     bridge = {}
@@ -65,7 +91,8 @@ def start(context):
     common = dict(output='screen', on_exit=on_exit, sigterm_timeout='5', sigkill_timeout='3')
     timed = {'use_sim_time': True}
     actions = [
-        ExecuteProcess(cmd=['gz', 'sim', '-s', '-v', '3', str(path)],
+        *extra,
+        ExecuteProcess(cmd=['gz', 'sim', '-s', '-v', '3', *options, str(path)],
                        additional_env=server_env, **common),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[timed, {'robot_description': ParameterValue(urdf, value_type=str)}],
@@ -81,6 +108,10 @@ def start(context):
     if controlled and arg('bridge_joint_states') == 'true':
         actions.insert(0, LogInfo(msg='use_control=true overrides bridge_joint_states=true; '
                                   'joint_state_broadcaster owns /joint_states'))
+    if sensors:
+        actions.append(Node(package='ros_gz_bridge', executable='parameter_bridge',
+                            name='sensor_bridge', parameters=[timed, {
+                                'config_file': str(share / 'config/sensors.yaml')}], **common))
     if bridge:
         actions.append(Node(package='ros_gz_bridge', executable='parameter_bridge',
                             name='joint_bridge', parameters=[bridge], **common))
@@ -101,9 +132,12 @@ def start(context):
 
 
 def generate_launch_description() -> LaunchDescription:
-    flags = {'use_control': 'false', 'gui': 'true', 'paused': 'false', 'use_rviz': 'false',
+    flags = {'use_sensors': 'false', 'headless_rendering': 'true',
+             'use_control': 'false', 'gui': 'true', 'paused': 'false', 'use_rviz': 'false',
              'bridge_joint_states': 'true'}
     return LaunchDescription([
+        DeclareLaunchArgument('resolution', default_value='640x480',
+                              choices=['640x480', '320x240']),
         DeclareLaunchArgument('world', default_value=WORLDS[0], choices=WORLDS),
         *(DeclareLaunchArgument(key, default_value=value, choices=['true', 'false'])
           for key, value in flags.items()),

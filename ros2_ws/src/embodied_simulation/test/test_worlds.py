@@ -171,3 +171,28 @@ def test_conversion(tmp_path):
     mimic = sdf.find("joint[@name='right_finger_joint']/axis/mimic")
     assert mimic.get('joint') == 'left_finger_joint'
     assert float(mimic.findtext('multiplier')) == 1 and float(mimic.findtext('offset')) == 0
+
+
+def test_sensor_mounts(tmp_path):
+    """从安装后的 Xacro 生成 SDF，固定关节合并后光心、雷达和 IMU 仍对齐 TF。"""
+    path = tmp_path / 'sensors.urdf'
+    model = xacro.process_file(str(BOT), mappings={
+        'simulation': 'true', 'sensor_file': str(SIM / 'config/sensors.xacro')})
+    path.write_text(model.toxml())
+    # gz_frame_id 是 Harmonic 传感器插件扩展，sdformat 会提示并保留。
+    result = subprocess.run(['gz', 'sdf', '-p', str(path)], timeout=15,
+                            capture_output=True, text=True, check=True)
+    assert all('gz_frame_id' in line for line in result.stderr.splitlines() if line.strip())
+    sdf = ET.fromstring(result.stdout)
+    sensors = {v.get('name'): v for v in sdf.findall("model/link[@name='base_footprint']/sensor")}
+    assert len(sdf.findall('.//sensor')) == len(sensors) == 3
+    for key, origin, frame, hz in (
+            ('rgbd', [.28, 0, .121], 'camera_optical_frame', 15),
+            ('planar', [.162, 0, .195], 'lidar_link', 10),
+            ('inertial', [0, 0, .095], 'imu_link', 50)):
+        sensor = sensors[key]
+        np.testing.assert_allclose(values(sensor.findtext('pose')), origin + [0, 0, 0], atol=1e-9)
+        assert sensor.findtext('gz_frame_id') == frame
+        assert float(sensor.findtext('update_rate')) == hz
+    assert sensors['planar'].findtext('lidar/scan/horizontal/samples') == '361'
+    assert sensors['rgbd'].findtext('camera/image/width') == '640'

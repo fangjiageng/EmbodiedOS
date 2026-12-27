@@ -24,6 +24,7 @@ setup(
     # setuptools 将命令映射到模块的 main，setup.cfg 指定 ros2 run 的搜索目录。
     entry_points={
         'console_scripts': [
+            'sensor_monitor = embodied_tools.sensor_monitor:main',
             'preset_client = embodied_tools.preset_client:main',
             'robot_api = embodied_tools.robot_api:main',
             'system_health_monitor = embodied_tools.system_health_monitor:main',

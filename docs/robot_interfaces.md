@@ -306,6 +306,6 @@ ros2_ws/build/embodied_core/test_monitor
 - [协议故障实验](../ros2_ws/src/embodied_tools/test/test_robot_api.py)在独立域中使用专用的 `/fixture/*` 话题和服务，启动真正的应用进程与可控的 FollowJointTrajectory 服务器。实验覆盖两客户端竞争、接单迟到、超时、抢占、错误结果、控制器失效、停止拒绝、时钟回退和取消竞争。即使下游假报成功，没有位移仍会超时。
 - [无图形集成](../ros2_ws/src/embodied_simulation/test/test_robot_api_sim.py)使用实际控制器和原始关节反馈。跟踪下游 UUID、比对 Gazebo Link、测试三轮往返、取消、禁用、应用断流、暂停、受控退出、被动原生 reset 和进程重启。没有向正常关节、里程计、时钟或 TF 话题写入伪数据。
 
-Task 08 接入传感器时，用观测自身的 `header.stamp` 和 `frame_id` 查询对应时刻的 TF，按时间差匹配关节、里程计及各自有效期。应用打包时间用于追踪处理延迟。碰到时钟回退先清除跨周期关联，不能把上个世界的结果接到新的测量上。
+接入[整机传感器](sensors.md)后，用观测自身的 `header.stamp` 和 `frame_id` 查询对应时刻的 TF，按时间差匹配关节、里程计及各自有效期。应用打包时间用于追踪处理延迟。碰到时钟回退先清除跨周期关联，不能把上个世界的结果接到新的测量上。
 
 可继续对照 [ROS 2 接口格式](https://design.ros2.org/articles/legacy_interface_definition.html)、[Action 的状态与取消协议](https://design.ros2.org/articles/actions.html)、[Jazzy 的自定义 Action](https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Creating-an-Action.html)和[轨迹控制器](https://control.ros.org/jazzy/doc/ros2_controllers/joint_trajectory_controller/doc/userdoc.html)。

@@ -101,4 +101,11 @@ for package in gz_ros2_control controller_manager joint_state_broadcaster diff_d
         echo "WARNING [控制] 缺少 $package，请执行 scripts/setup_env.sh --install"
     fi
 done
+for package in ros_gz_bridge ros2bag rosbag2_py rosbag2_storage_mcap; do
+    if ros2 pkg prefix "$package" >/dev/null 2>&1; then
+        echo "PASS [观测] $package"
+    else
+        echo "WARNING [观测] 缺少 $package，请执行 scripts/setup_env.sh --install"
+    fi
+done
 exit "$failed"

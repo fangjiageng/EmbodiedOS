@@ -4,6 +4,8 @@
 
 监控只在隔离仿真中使用。它不会发速度、下轨迹、切控制器、重启进程或自动停车。`OK` 仅表示所选模式下的输入满足本页约定，不能当作运动许可。
 
+整机入口自动启用[传感器检查](sensors.md)。启用时汇总节点订阅 `/embodiedos/monitoring/sensors`，将其附在 `/diagnostics` 中。传感器状态与 Task 07 所用的 `embodiedos/system` 独立。单独启动本页监控时默认关闭这一扩展。
+
 ## 1. 从新终端启动
 
 Ubuntu 24.04、ROS 2 Jazzy、系统 Python 和 Gazebo Harmonic 的安装见[开发指南](development.md)及[控制指南](control.md)。首次配置在仓库根目录运行，缺依赖时使用 `scripts/setup_env.sh --install`。

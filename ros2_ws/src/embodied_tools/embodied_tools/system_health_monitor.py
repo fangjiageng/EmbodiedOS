@@ -84,6 +84,11 @@ class Health(Node):
         self.upstream = self.create_subscription(DiagnosticArray, '/embodiedos/monitoring/components',
                                                  self.components_cb, 5)
         self.pub = self.create_publisher(DiagnosticArray, '/diagnostics', 5)
+        self.sensors = parameter(self, 'use_sensors', False)
+        self.sensor_data = None
+        if self.sensors:
+            self.create_subscription(DiagnosticArray, '/embodiedos/monitoring/sensors',
+                                     self.sensor_cb, 5)
         self.controllers = None
         self.controller_result = (D.WARN, 'waiting')
         if self.controlled:
@@ -109,12 +114,18 @@ class Health(Node):
         if not self.watch.feed(seconds(msg.clock), wall):
             return
         self.cache.clear()
+        self.sensor_data = None
         self.buffer.clear()  # tf2 清除动态历史，保留静态安装关系。
         self.gate.ready(False, ())
         self.start, self.reset_pending = wall, True
         if self.controllers:
             self.controllers.reset()
             self.controller_result = (D.WARN, 'waiting')
+
+    def sensor_cb(self, msg: DiagnosticArray) -> None:
+        if abs(seconds(msg.header.stamp) - self.source_time()) <= self.timeout:
+            self.sensor_data = time.monotonic(), [s for s in msg.status if
+                                                  s.name.split('/')[:2] == ['embodiedos', 'sensors']]
 
     def components_cb(self, msg: DiagnosticArray) -> None:
         stamp, wall = seconds(msg.header.stamp), time.monotonic()
@@ -214,6 +225,12 @@ class Health(Node):
             level = D.WARN
         reason = faults or ('ok' if ready else 'recovering')
         items.append(status('system', level, reason, mode=self.mode, recovery=self.gate.count))
+        # 仅附加观察结果。system 是 Task 07 的运动门槛，不依赖相机或雷达。
+        if self.sensors:
+            if self.sensor_data and wall - self.sensor_data[0] <= self.timeout:
+                items.extend(self.sensor_data[1])
+            else:
+                items.append(status('sensors', D.STALE, 'monitor_missing'))
         msg = DiagnosticArray(status=items)
         msg.header.stamp = Time(seconds=now).to_msg()
         self.pub.publish(msg)

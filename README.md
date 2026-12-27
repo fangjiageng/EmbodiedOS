@@ -4,17 +4,18 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.1 · Task 07**。可通过[机器人应用接口](docs/robot_interfaces.md)观察状态、设置预设动作许可、发起和取消机械臂请求。EmbodiedBot 已在 Gazebo Harmonic 中接入 ros2_control，支持独立的 C++ 状态监控与 Python 健康诊断。三个世界保留被动和受控模式，运动演示仅在隔离空场运行。见[控制指南](docs/control.md)、[监控实验](docs/monitoring.md)和[路线图](docs/roadmap.md)。
+当前为 **V0.1 · Task 08**。通过[整机传感器指南](docs/sensors.md)接通 RGB-D、二维激光和 IMU，录制 MCAP 并离线观察。可通过[机器人应用接口](docs/robot_interfaces.md)观察状态、设置预设动作许可、发起和取消机械臂请求。EmbodiedBot 已在 Gazebo Harmonic 中接入 ros2_control，支持独立的 C++ 状态监控与 Python 健康诊断。三个世界保留被动和受控模式，运动演示仅在隔离空场运行。见[控制指南](docs/control.md)、[监控实验](docs/monitoring.md)和[路线图](docs/roadmap.md)。
 
 ```text
 docs/          架构、开发指南、路线图
 scripts/       环境检查、依赖解析、构建与测试
 ros2_ws/src/
+  embodied_bringup/      整机启动、RViz 观测、限时录制与只读回放
   embodied_description/  EmbodiedBot Xacro 模型、Launch 与 RViz2 配置
   embodied_control/      仿真硬件接口、控制器、诊断与运动演示
-  embodied_simulation/   Gazebo 世界、实体生成、时钟与关节桥接
+  embodied_simulation/   Gazebo 世界、实体生成、时钟、关节和传感器桥接
   embodied_core/        C++17 状态快照、关节校验、心跳和 TF 查询
-  embodied_tools/       Python 健康汇总、应用接口、客户端与 TF 工具
+  embodied_tools/       传感器监控、Python 健康汇总、应用接口、客户端与 TF 工具
   embodied_interfaces/  RobotState、GetRobotStatus、MoveToPreset 的 rosidl 定义
 .github/workflows/      GitHub Actions
 ```
@@ -30,6 +31,21 @@ scripts/setup_env.sh            # 仅核对依赖
 scripts/build.sh
 scripts/test.sh
 ```
+
+## 一条命令观察整机
+
+构建成功后，在空闲的本地仿真域运行。下方其他启动示例是独立入口，切换前先退出当前实例。整机默认开启控制与传感器，运动许可关闭。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+unset ROS_LOCALHOST_ONLY
+export ROS_DOMAIN_ID=97 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export GZ_PARTITION="embodied_${UID}_${ROS_DOMAIN_ID}"
+ros2 launch embodied_bringup bringup.launch.py world:=indoor_room use_rviz:=true
+```
+
+等待 `sensors ready` 与控制器就绪，查看门洞、墙和桌腿。WSL2 下可以用 `resolution:=320x240` 降低图像负载。见[采集、四个实验与回放](docs/sensors.md)，内含本地示例包路径。下载源码后需要自己录制，bag 不随 Git 分发。
 
 ## 在 Gazebo 中观察被动运动
 

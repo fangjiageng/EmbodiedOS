@@ -2,7 +2,7 @@
 
 ## 当前实现
 
-工作区包含六个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
+工作区包含七个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
 
 `embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只定义和生成共享类型，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
 
@@ -39,6 +39,10 @@
 `embodied_interfaces` 通过 rosidl 生成共享类型。C++ 监控从校验后的缓存向内部话题 `/embodiedos/monitoring/observation` 输出单次完整关节采样和里程计。Python `robot_api` 合并观测、项目诊断和任务状态，独占发布 `/robot/state`。查询服务和发布者共享不可变快照。依赖方向为 core → interfaces、tools → interfaces / core / control，接口包不依赖任何业务包。
 
 [预设 Action](robot_interfaces.md)用 Task 05 的姿态和轨迹生成器调用机械臂控制器。许可、任务槽位与清理由同一执行器管理。应用与本地 Task 05 客户端互斥，控制器原生端点仍可独立调用。它不提供底盘、夹爪代理或硬件急停。启动应用不生成机器人，也不启动监控。
+
+### 传感器与独立回放
+
+`embodied_bringup` 组合原仿真、健康监控、应用入口与可选 RViz。仿真从安装目录注入传感器和世界插件，`sensor_bridge` 单向输出标准消息。控制器和 RSP 继续各自负责原有反馈与 TF。`embodied_tools/sensor_monitor` 只读取 ROS 观测和安装 TF，通过独立组件话题接入诊断，避免改变运动许可。回放入口只启动观察端，播放器按白名单提供录制的唯一时钟、TF、静态描述和测量，详见[传感器指南](sensors.md)。
 
 ### 模型的下游依赖（规划）
 

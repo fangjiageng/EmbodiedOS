@@ -35,9 +35,10 @@ def start(context) -> list:
                             parameters=[str(config), overrides], output='screen',
                             remappings=[('/odom', arg('odom_topic'))]))
     if arg('start_health') == 'true':
+        health = dict(common, use_sensors=arg('use_sensors') == 'true')
         actions.append(Node(package='embodied_tools', executable='system_health_monitor',
                             name='system_health_monitor', namespace='/',
-                            parameters=[str(config), common], output='screen'))
+                            parameters=[str(config), health], output='screen'))
     return actions
 
 
@@ -45,6 +46,7 @@ def generate_launch_description() -> LaunchDescription:
     flags = ['use_sim_time', 'bridge_joint_states', 'start_core', 'start_health']
     return LaunchDescription([
         DeclareLaunchArgument('mode', default_value='controlled', choices=['controlled', 'passive']),
+        DeclareLaunchArgument('use_sensors', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('odom_topic', default_value='/odom'),
         DeclareLaunchArgument('max_skew_s', default_value=''),
         *(DeclareLaunchArgument(k, default_value='true', choices=['true', 'false']) for k in flags),

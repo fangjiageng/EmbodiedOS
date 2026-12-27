@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.16)
+project(embodied_bringup)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME}
+  PATTERN "__pycache__" EXCLUDE)
+install(PROGRAMS scripts/observation_bag.py DESTINATION lib/${PROJECT_NAME} RENAME observation_bag)
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(sensor_scenes test/test_scenes.py TIMEOUT 540)
+endif()
+ament_package()
