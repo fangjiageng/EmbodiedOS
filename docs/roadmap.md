@@ -13,3 +13,4 @@
 | Task 07 | 实现 Topic、Service、Action | [状态、许可和可取消的预设动作](robot_interfaces.md)，rosidl 与跨语言测试 | 06 | 已在本地隔离夹具及 Gazebo 验证，远端 CI 未运行 |
 | Task 08 | 传感器与第一阶段集成 | [RGB-D、二维激光、IMU、整机可视化及只读回放](sensors.md) | 03、04、07 | Task 08 与 V0.1 本地隔离验收通过（含 30 分钟长测），并发退出限制见指南，远端 CI 未运行 |
 | Task 09 | V0.2 机械臂正运动学与受管夹爪 | [TCP、同刻 TF 和物理指垫验证，预设往返、空载开合与中途取消](arm_kinematics.md) | 05、06、07、08 | 本地双场景、隔离故障与 RViz 已验证，远端 CI 未运行 |
+| Task 10 | V0.2 MoveIt 2 空场规划与受管执行 | [关节与 TCP 规划、RViz 预览、按编号执行和实测到位](moveit2.md) | 05、06、07、08、09 | 本地 Gazebo 关节 1/1、位姿 9/9、两类停止和 RViz 已验证，外部场景未接入，远端 CI 未运行 |

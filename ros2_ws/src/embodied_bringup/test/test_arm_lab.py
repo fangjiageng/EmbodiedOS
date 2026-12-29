@@ -105,7 +105,7 @@ class Trial:
         assert self.get(self.permit.call_async(SetBool.Request(data=value))).success
         self.wait(lambda: self.state.enabled == value, 'permit')
 
-    def ready(self):
+    def ready(self, enable=True):
         self.wait(lambda: self.xml and self.poses and self.joints and self.state and
                   self.state.reason == 'DISABLED' and self.arm.server_is_ready()
                   and self.grip.server_is_ready() and self.permit.service_is_ready(), 'ready', 65)
@@ -115,7 +115,8 @@ class Trial:
         self.base, self.pads = physical_geometry(self.xml)
         self.start = physical_pose(self.poses[-1][1][0])
         assert np.linalg.norm(self.start[:3, 3]) < .005
-        self.enable(True)
+        if enable:
+            self.enable(True)
 
     def send(self, target):
         if isinstance(target, str):

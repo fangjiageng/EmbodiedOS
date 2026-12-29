@@ -26,7 +26,7 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           source ros2_ws/install/setup.bash
-          for interface in msg/RobotState srv/GetRobotStatus action/MoveToPreset; do
+          for interface in msg/RobotState srv/GetRobotStatus action/MoveToPreset action/SetGripperWidth action/PlanArm action/ExecutePlan; do
             ros2 interface show "embodied_interfaces/$interface"
           done
       - name: Run contract, Action, Gazebo sensor and isolated MCAP replay tests

@@ -2,7 +2,7 @@
 
 ## 当前实现
 
-工作区包含七个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
+工作区包含八个包。`embodied_description` 维护 EmbodiedBot 唯一的 Xacro 模型、可视化 Launch 和 RViz2 配置。它使用标准节点发布模型内部变换和展示关节状态，独立于开发心跳。
 
 `embodied_core` 用 rclcpp 发布 `std_msgs/msg/UInt64`，`embodied_tools` 用 rclpy 订阅，两者通过 `/embodiedos/dev/heartbeat` 相连，互不链接。`embodied_interfaces` 只定义和生成共享类型，心跳不依赖它。工作区之外的脚本负责构建与跨包验证。
 
@@ -44,9 +44,13 @@
 
 `embodied_bringup` 组合原仿真、健康监控、应用入口与可选 RViz。仿真从安装目录注入传感器和世界插件，`sensor_bridge` 单向输出标准消息。控制器和 RSP 继续各自负责原有反馈与 TF。`embodied_tools/sensor_monitor` 只读取 ROS 观测和安装 TF，通过独立组件话题接入诊断，避免改变运动许可。回放入口只启动观察端，播放器按白名单提供录制的唯一时钟、TF、静态描述和测量，详见[传感器指南](sensors.md)。
 
-### 模型的下游依赖（规划）
+### 空场机械臂规划
 
-MoveIt2 可从 `arm_base_link` 到 `tool0` 建立运动链，Nav2 需要底盘轮廓和 `base_footprint`、`base_link` 的约定，感知模块依据相机光学系、雷达和 IMU 安装坐标解释观测。详细尺寸和坐标见[机器人建模指南](robot_description.md)。
+`embodied_bringup` 仅在 `use_moveit:=true` 时组合 `embodied_moveit_config` 与原受控空场。`move_group` 从既有机器人描述加载固定基座模型，提供 IK、规划与场景查询。`embodied_tools` 的 `robot_api` 持有唯一预览和执行槽，校验并定时后发布轨迹，得到许可和对应编号才发送到 `arm_controller`。完整流程见 [MoveIt 2](moveit2.md)。
+
+### 模型的下游依赖
+
+MoveIt 2 以 `arm_base_link` 到 `tool0` 为规划链。Nav2 需要底盘轮廓和 `base_footprint`、`base_link` 的约定，感知模块依据相机光学系、雷达和 IMU 安装坐标解释观测。详细尺寸和坐标见[机器人建模指南](robot_description.md)。
 
 ## 长期目录规划
 

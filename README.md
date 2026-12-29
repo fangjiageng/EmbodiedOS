@@ -4,7 +4,7 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.2 · Task 09**。在独立 Gazebo 仿真中，用[机械臂与正运动学实验](docs/arm_kinematics.md)观察腕部法兰、指垫和 TCP，比较实测关节 FK、同刻 TF 与物理 Link。机械臂命名预设和空载夹爪共用许可、互斥与停止确认。工作台仅开放经过检查的路径。
+当前为 **V0.2 · Task 10**。[MoveIt 2 实验](docs/moveit2.md)在独立 Gazebo 空场中用关节角或 TCP 位姿规划，支持 RViz2 只读预览、按编号执行、取消与停稳验证。沿用[机械臂正运动学与夹爪](docs/arm_kinematics.md)的工具坐标、许可和互斥。桌面与物体还没有同步到规划场景。
 
 前置能力见[整机传感器与录制](docs/sensors.md)、[机器人应用接口](docs/robot_interfaces.md)、[控制指南](docs/control.md)、[监控实验](docs/monitoring.md)和[路线图](docs/roadmap.md)。
 
@@ -14,17 +14,18 @@ scripts/       环境检查、依赖解析、构建与测试
 ros2_ws/src/
   embodied_bringup/      整机启动、RViz 观测、限时录制与只读回放
   embodied_description/  EmbodiedBot Xacro 模型、Launch 与 RViz2 配置
+  embodied_moveit_config/ SRDF、KDL、OMPL 与只读 move_group
   embodied_control/      仿真硬件接口、控制器、诊断与运动演示
   embodied_simulation/   Gazebo 世界、实体生成、时钟、关节和传感器桥接
   embodied_core/        C++17 状态快照、关节校验、心跳和 TF 查询
   embodied_tools/       健康和传感器监控、应用接口、客户端、TF 与正运动学
-  embodied_interfaces/  RobotState、GetRobotStatus、MoveToPreset、SetGripperWidth
+  embodied_interfaces/  RobotState、GetRobotStatus、MoveToPreset、SetGripperWidth、PlanArm、ExecutePlan
 .github/workflows/      GitHub Actions
 ```
 
 ## 从仓库根目录开始
 
-使用 Ubuntu 24.04 LTS（原生或 WSL2）、ROS 2 Jazzy、系统 Python 3.12、GCC/G++、CMake、colcon、ament、rosdep 和 Git。尚未安装基础工具时先看[环境配置](docs/development.md#环境配置)。图形展示使用 RViz2 和 joint_state_publisher_gui。CI 默认无图形运行。完整测试需要 Gazebo Harmonic、ros_gz、gz_ros2_control 和 ros2_controllers，使用 Jazzy 软件源安装。
+使用 Ubuntu 24.04 LTS（原生或 WSL2）、ROS 2 Jazzy、系统 Python 3.12、GCC/G++、CMake、colcon、ament、rosdep 和 Git。尚未安装基础工具时先看[环境配置](docs/development.md#环境配置)。图形展示使用 RViz2 和 joint_state_publisher_gui。CI 默认无图形运行。完整测试需要 Gazebo Harmonic、ros_gz、gz_ros2_control、ros2_controllers、MoveIt 2、OMPL 和 MoveIt RViz 插件，使用 Jazzy 软件源安装。
 
 ```bash
 scripts/check_env.sh
@@ -48,6 +49,21 @@ ros2 launch embodied_bringup bringup.launch.py world:=indoor_room use_rviz:=true
 ```
 
 等待 `sensors ready` 与控制器就绪，查看门洞、墙和桌腿。WSL2 下可以用 `resolution:=320x240` 降低图像负载。见[采集、四个实验与回放](docs/sensors.md)，内含本地示例包路径。下载源码后需要自己录制，bag 不随 Git 分发。
+
+## 预览一条机械臂轨迹
+
+独立启动，A、B 两个终端先各自执行上一节的环境设置（运行到 export GZ_PARTITION 为止），确认域和分区空闲。A 启动后等到监控正常。无图形时去掉 `use_rviz:=true`。省略 `use_moveit` 时不启动规划服务。
+
+```bash
+# A
+ros2 launch embodied_bringup bringup.launch.py world:=empty_world use_sensors:=false use_moveit:=true use_rviz:=true
+# B
+ros2 run embodied_tools arm_state
+ID=$(ros2 run embodied_tools arm_plan joint --angles 0 -0.55 0.82 0 -0.58 0)
+ros2 run embodied_tools arm_plan inspect
+```
+
+以上步骤保持许可关闭。`ID` 只对应最近一次成功预览，默认有效 120 秒。WSL 下建议 B 用 `ros2 run embodied_tools arm_plan session` 在同一会话内操作，减少新节点发现。见[位姿目标、显式执行与中途停止](docs/moveit2.md#按终端操作)。
 
 ## 查看机械臂 TCP
 

@@ -71,7 +71,7 @@ class PresetTask:
             self.interrupt('DISABLED')
             return
         state, reason = self.api.conditions(wall)
-        reason = reason or self.api.inputs.start_error(self.api.sim.lab)
+        reason = reason or self.start_error()
         if reason:
             self.interrupt(reason)
             return
@@ -86,6 +86,9 @@ class PresetTask:
             self.started = wall
         self.sent_at = wall
         self.sent = self.client.send_goal_async(goal, feedback_callback=self.child_feedback)
+
+    def start_error(self) -> str:
+        return self.api.inputs.start_error(self.api.sim.lab)
 
     def make_goal(self, state):
         return plan(self.api.inputs.q, self.name, self.api.sim.lab)

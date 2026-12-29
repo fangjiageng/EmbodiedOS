@@ -20,7 +20,7 @@ def include(package: str, entry: str, **args) -> GroupAction:
     return GroupAction(actions=[IncludeLaunchDescription(source, launch_arguments=args.items())])
 
 
-def view(controlled: bool, sensors: bool, lab: bool) -> list:
+def view(controlled: bool, sensors: bool, lab: bool, moveit: bool) -> list:
     # 复用原 RobotModel、TF 和交互视角，只替换展示话题和参考系。
     config = yaml.safe_load((share('embodied_description') / 'rviz/robot_description.rviz').read_text())
     manager = config['Visualization Manager']
@@ -37,6 +37,16 @@ def view(controlled: bool, sensors: bool, lab: bool) -> list:
                       'grasp_frame', 'wrist_optical_frame'):
             tf['Frames'][frame] = {'Value': frame != 'wrist_optical_frame' or sensors}
         manager['Views']['Current']['Focal Point'] = {'X': .15, 'Y': 0., 'Z': .4}
+    if moveit:
+        # 仅显示经复验的轨迹和 TCP 目标。真实 RobotModel 始终跟随 /joint_states。
+        displays.extend([
+            {'Class': 'moveit_rviz_plugin/Trajectory', 'Name': 'Preview only', 'Enabled': True,
+             'Trajectory Topic': '/robot/preview', 'Robot Alpha': .45, 'Color Enabled': True,
+             'Use Sim Time': True, 'State Display Time': '0.05 s', 'Loop Animation': True,
+             'Interrupt Display': True},
+            {'Class': 'rviz_default_plugins/Pose', 'Name': 'TCP goal', 'Enabled': True,
+             'Shape': 'Axes', 'Axes Length': .11, 'Axes Radius': .005,
+             'Topic': {'Value': '/robot/tcp_goal', 'Durability Policy': 'Transient Local'}}])
     if sensors:
         displays.extend(extra['sensors'])
     if controlled:
@@ -67,6 +77,10 @@ def start(context) -> list:
     controlled = arg('use_control') == 'true'
     sensors = arg('use_sensors') == 'true'
     replay = arg('mode') == 'replay'
+    moveit = arg('use_moveit') == 'true'
+    if moveit and (arg('world') != 'empty_world' or not controlled or replay):
+        raise ValueError('MoveIt 入口仅支持受控 empty_world')
+    lab = 'true' if moveit else arg('arm_lab')
     mode = 'controlled' if controlled else 'passive'
     actions = [RegisterEventHandler(OnProcessExit(on_exit=fail_fast)),
                UnsetEnvironmentVariable('ROS_LOCALHOST_ONLY'),
@@ -75,21 +89,26 @@ def start(context) -> list:
     if not replay:
         args = {k: arg(k) for k in ('world', 'arm_lab', 'gui', 'use_control', 'use_sensors',
                                     'resolution', 'headless_rendering', 'paused')}
+        args['arm_lab'] = lab
         actions += [include('embodied_simulation', 'simulation', use_rviz='false', **args),
                     include('embodied_tools', 'monitoring', mode=mode, use_sensors=arg('use_sensors')),
-                    include('embodied_tools', 'robot_api', mode=mode, arm_lab=arg('arm_lab'))]
+                    include('embodied_tools', 'robot_api', mode=mode, arm_lab=lab,
+                            use_moveit=arg('use_moveit'))]
+        if moveit:
+            actions.append(include('embodied_moveit_config', 'move_group'))
     if sensors:
         actions.append(Node(package='embodied_tools', executable='sensor_monitor',
                             parameters=[{'use_sim_time': True, 'resolution': arg('resolution'),
-                                         'arm_lab': arg('arm_lab') == 'true'}],
+                                         'arm_lab': lab == 'true'}],
                             output='screen', on_exit=[Shutdown(reason='sensor_monitor exited')]))
     if arg('use_rviz') == 'true':
-        actions.extend(view(controlled, sensors, arg('arm_lab') == 'true'))
+        actions.extend(view(controlled, sensors, lab == 'true', moveit))
     return actions
 
 
 def generate_launch_description() -> LaunchDescription:
-    flags = dict(arm_lab='false', use_control='true', use_sensors='true', gui='false', use_rviz='false',
+    flags = dict(use_moveit='false', arm_lab='false', use_control='true', use_sensors='true',
+                 gui='false', use_rviz='false',
                  paused='false', headless_rendering='true')
     return LaunchDescription([
         DeclareLaunchArgument('mode', default_value='sim', choices=['sim', 'replay']),

@@ -28,6 +28,7 @@ setup(
             'sensor_monitor = embodied_tools.sensor_monitor:main',
             'preset_client = embodied_tools.preset_client:main',
             'arm_state = embodied_tools.arm_state:main',
+            'arm_plan = embodied_tools.arm_plan:main',
             'gripper_client = embodied_tools.preset_client:gripper_main',
             'robot_api = embodied_tools.robot_api:main',
             'system_health_monitor = embodied_tools.system_health_monitor:main',

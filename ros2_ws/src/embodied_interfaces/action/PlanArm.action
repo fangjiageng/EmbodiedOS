@@ -1,0 +1,10 @@
+# joint 或 pose。inspect 仅读取当前预览，不能提交轨迹。
+string operation
+sensor_msgs/JointState joints
+geometry_msgs/PoseStamped tcp
+---
+string code
+string plan_id
+string detail
+---
+string stage

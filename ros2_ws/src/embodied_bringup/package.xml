@@ -12,6 +12,7 @@
   <exec_depend>embodied_description</exec_depend>
   <exec_depend>embodied_tools</exec_depend>
   <exec_depend>embodied_interfaces</exec_depend>
+  <exec_depend>embodied_moveit_config</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>rviz2</exec_depend>
@@ -26,6 +27,8 @@
   <test_depend>gz_msgs_vendor</test_depend>
   <test_depend>python3-numpy</test_depend>
   <test_depend>action_msgs</test_depend>
+  <test_depend>moveit_msgs</test_depend>
+  <test_depend>trajectory_msgs</test_depend>
   <test_depend>std_srvs</test_depend>
   <test_depend>python3-scipy</test_depend>
   <test_depend>xacro</test_depend>

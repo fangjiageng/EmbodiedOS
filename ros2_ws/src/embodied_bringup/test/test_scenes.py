@@ -28,7 +28,7 @@ from tf2_ros import Buffer, TransformListener
 
 
 @contextmanager
-def process(cmd, log):
+def process(cmd, log, *, planning=False):
     with log.open('w') as out:
         child = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         try:
@@ -50,6 +50,12 @@ def process(cmd, log):
                     pass
                 child.wait(timeout=3)
     text = log.read_text()
+    if planning:
+        # Jazzy 只规划模式仍初始化两个空插件。仅允许这两条固定诊断，其他错误照常失败。
+        expected = ('No 3D sensor plugin(s) defined for octomap updates',
+                    'No controller_names specified.')
+        text = '\n'.join(line for line in text.splitlines() if not (
+            line.startswith('[move_group-') and line.endswith(expected)))
     assert child.returncode == 0 and '[ERROR]' not in text and 'Traceback' not in text, text[-2000:]
 
 

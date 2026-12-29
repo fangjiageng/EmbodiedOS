@@ -9,7 +9,7 @@ from control_msgs.action import FollowJointTrajectory, ParallelGripperCommand
 from embodied_control.isolation import isolate
 from embodied_control.manager import ARM_ACTION, GRIP_ACTION
 from embodied_control.demo import finger_target
-from embodied_interfaces.action import MoveToPreset, SetGripperWidth
+from embodied_interfaces.action import ExecutePlan, MoveToPreset, SetGripperWidth
 from embodied_interfaces.msg import RobotState
 from embodied_interfaces.srv import GetRobotStatus
 from rcl_interfaces.msg import SetParametersResult
@@ -47,6 +47,15 @@ class RobotApi(Node):
         self.last_flags = None
         self.inputs = Inputs(self, self.reset)
         self.sim = Simulation(self) if self.mode == 'controlled' else None
+        self.planner = None
+        if parameter(self, 'use_moveit', False):
+            from .planning import Planner
+            if not self.sim or not self.sim.profile:
+                raise ValueError('MoveIt 仅用于受控空场实验')
+            self.planner = Planner(self)
+            self.plan_server = ActionServer(
+                self, ExecutePlan, '/robot/execute_plan', self.execute,
+                goal_callback=self.reserve, cancel_callback=self.cancel)
         self.pub = self.create_publisher(RobotState, '/robot/state', 5)
         self.create_service(GetRobotStatus, '/robot/get_status', self.query)
         self.create_service(SetBool, '/robot/set_enabled', self.permit)
@@ -69,6 +78,8 @@ class RobotApi(Node):
         self.update(force=True)
 
     def revoke(self, reason: str) -> None:
+        if self.planner:
+            self.planner.invalidate(reason)
         self.enabled = False
         if self.task:
             self.task.interrupt(reason)
@@ -106,6 +117,9 @@ class RobotApi(Node):
         state, fault = self.conditions(wall)
         if self.enabled and fault:
             self.revoke(fault)
+        elif fault and self.planner and (self.planner.preview or self.planner.busy):
+            # 关闭许可时也允许预览，因此状态中断同样必须让旧计划失效。
+            self.planner.invalidate(fault)
         if advance and self.task:
             if self.task.step(wall, state, fault):
                 self.task = None
@@ -133,6 +147,8 @@ class RobotApi(Node):
             self.pub.publish(state)
 
     def tick(self) -> None:
+        if self.planner:
+            self.planner.tick(time.monotonic())
         if self.sim:
             self.sim.poll(time.monotonic())
         self.update(advance=True)
@@ -153,7 +169,9 @@ class RobotApi(Node):
             self.update()
             if self.enabled:
                 response.success, response.message = True, '已启用'
-            elif self.current.reason != 'DISABLED' or self.task:
+            # OMPL 的合法终点可能离开旧预设折线。此时只能启用计划，预设仍按原规则接单。
+            elif self.task or (self.current.reason != 'DISABLED' and not (
+                    self.planner and self.current.reason == 'UNSUPPORTED_START')):
                 response.message = self.current.reason
             else:
                 # 与 Task 05 客户端共用本机抽象 socket，避免演示与应用同时发令。
@@ -172,9 +190,22 @@ class RobotApi(Node):
 
     def reserve(self, request) -> GoalResponse:
         self.update()
-        reason = 'BUSY' if self.task else self.current.reason
+        reason = 'BUSY' if self.task or (self.planner and self.planner.busy) else self.current.reason
+        planned = isinstance(request, ExecutePlan.Goal)
+        if planned and reason == 'UNSUPPORTED_START' and self.enabled:
+            reason = 'READY'
+        if planned and reason == 'READY':
+            plan = self.planner.preview
+            if not plan or plan.uid != request.plan_id:
+                reason = 'UNKNOWN_OR_EXPIRED_PLAN'
+            else:
+                try:
+                    self.planner.verify(plan)
+                except ValueError as exc:
+                    self.planner.preview = None
+                    reason = str(exc)
         width = isinstance(request, SetGripperWidth.Goal)
-        if reason == 'READY':
+        if not planned and reason == 'READY':
             if width:
                 try:
                     finger_target(request.width_m)
@@ -189,12 +220,19 @@ class RobotApi(Node):
             self.get_logger().warning(f'拒绝请求 {request!r} {reason}')
             return GoalResponse.REJECT
         # 在任何 await 之前预留唯一槽位。之后的回调仅操作这一对象。
-        self.task = (WidthTask(self, request.width_m) if width else
-                     PresetTask(self, request.preset_name))
+        if planned:
+            from .plan_task import PlanTask
+            self.planner.preview = None
+            self.task = PlanTask(self, plan)
+        else:
+            if self.planner:
+                self.planner.invalidate('OTHER_MOTION')
+            self.task = (WidthTask(self, request.width_m) if width else
+                         PresetTask(self, request.preset_name))
         self.update(force=True)
         return GoalResponse.ACCEPT
 
-    async def execute(self, handle) -> MoveToPreset.Result | SetGripperWidth.Result:
+    async def execute(self, handle) -> MoveToPreset.Result | SetGripperWidth.Result | ExecutePlan.Result:
         task = self.task
         task.parent = handle
         return await task.done
@@ -229,6 +267,9 @@ class RobotApi(Node):
         if self.sim:
             self.sim.reset()
         self.timer.cancel()
+        if self.planner:
+            self.planner.server.destroy()
+            self.plan_server.destroy()
         self.width_server.destroy()
         self.gripper.destroy()
         self.arm.destroy()

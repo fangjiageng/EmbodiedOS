@@ -1,0 +1,16 @@
+planning_plugins: [ompl_interface/OMPLPlanner]
+request_adapters:
+  - default_planning_request_adapters/ResolveConstraintFrames
+  - default_planning_request_adapters/ValidateWorkspaceBounds
+  - default_planning_request_adapters/CheckStartStateBounds
+  - default_planning_request_adapters/CheckStartStateCollision
+# 保留原始几何折线。受管端按实际控制器的五次插值定时、复验后才发布预览。
+response_adapters: [default_planning_response_adapters/ValidateSolution]
+planner_configs:
+  RRTConnect:
+    type: geometric::RRTConnect
+    range: 0.25
+arm:
+  default_planner_config: RRTConnect
+  planner_configs: [RRTConnect]
+  longest_valid_segment_fraction: 0.002

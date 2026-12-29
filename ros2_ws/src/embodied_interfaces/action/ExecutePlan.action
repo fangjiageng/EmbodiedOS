@@ -1,0 +1,12 @@
+# 只能引用服务端保存的完整计划。目标不能携带任何轨迹点。
+string plan_id
+---
+bool success
+string code
+string message
+bool stop_confirmed
+---
+string current_stage
+float64 progress
+float64 max_joint_error_rad
+bool error_valid
