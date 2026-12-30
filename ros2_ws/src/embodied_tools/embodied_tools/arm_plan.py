@@ -12,6 +12,7 @@ from embodied_control.isolation import isolate
 from embodied_control.manager import ARM
 from embodied_interfaces.action import ExecutePlan, PlanArm
 from embodied_interfaces.msg import RobotState
+from embodied_interfaces.srv import ManageScene
 import rclpy
 from rclpy.action import ActionClient
 from std_srvs.srv import SetBool
@@ -34,6 +35,8 @@ def parse(argv=None):
     pose.add_argument('values', nargs=7, type=float, metavar='XYZ_XYZW')
     pose.add_argument('--frame', default=BASE)
     commands.add_parser('inspect')
+    commands.add_parser('scene').add_argument(
+        'layout', choices=['show', 'sync', 'clear', 'detour', 'blocked', 'wide'])
     if argv is None:
         commands.add_parser('session', help='在同一 ROS 节点中逐条输入命令')
     else:
@@ -85,6 +88,23 @@ def wait_for_preview(node, samples) -> None:
 
 
 def run(node, args, delay, clients, samples) -> int:
+    if args.operation == 'scene':
+        client = clients[ManageScene]
+        if not client.wait_for_service(timeout_sec=5.):
+            print('未发现实验室 /robot/scene', file=sys.stderr)
+            return 1
+        try:
+            wait_for_preview(node, samples)
+        except TimeoutError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        future = client.call_async(ManageScene.Request(operation=args.layout))
+        rclpy.spin_until_future_complete(node, future, timeout_sec=16.)
+        if not future.done():
+            print('同步结果未知，请检查后再同步', file=sys.stderr)
+            return 1
+        print(future.result().detail, flush=True)
+        return 0 if future.result().success else 1
     action, goal = request(args)
     client = clients[action]
     began = None
@@ -160,7 +180,7 @@ def session(node, clients, samples) -> int:
     # 同一参与者复用服务和 Action 连接，减少 WSL 下反复发现引起的反馈断档。
     # 会话不保存可执行轨迹，也不根据客户端历史判断许可，每条命令仍由 robot_api 仲裁。
     service = node.create_client(SetBool, '/robot/set_enabled')
-    print('逐条输入 joint、pose、inspect、enable、execute 编号、disable、quit。'
+    print('逐条输入 scene、joint、pose、inspect、enable、execute 编号、disable、quit。'
           '退出前请先禁用。', flush=True)
     while rclpy.ok():
         try:
@@ -192,17 +212,20 @@ def main() -> int:
     samples = deque(maxlen=1)
     try:
         # 在获取起点之前一次建立本次需要的连接，规划到下发之间不再增删端点。
-        if args.operation in ('session', 'joint', 'pose'):
+        if args.operation in ('session', 'joint', 'pose', 'scene'):
             node.create_subscription(RobotState, '/robot/state', lambda msg: samples.append(msg), 1)
         single = ExecutePlan if args.operation == 'execute' else PlanArm
         actions = ACTIONS if args.operation == 'session' else [single]
         for action in actions:
             clients[action] = ActionClient(node, action, ACTIONS[action])
+        if args.operation in ('session', 'scene'):
+            clients[ManageScene] = node.create_client(ManageScene, '/robot/scene')
         if args.operation == 'session':
             return session(node, clients, samples)
         return run(node, args, delay, clients, samples)
     finally:
-        for client in clients.values():
-            client.destroy()
+        for action, client in clients.items():
+            if action != ManageScene:
+                client.destroy()
         node.destroy_node()
         rclpy.try_shutdown()

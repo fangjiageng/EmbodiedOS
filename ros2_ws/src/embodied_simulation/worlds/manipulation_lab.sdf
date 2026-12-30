@@ -104,5 +104,50 @@
         </inertial>
       </link>
     </model>
+    <!-- 旋转托盘。五个实体分别参与碰撞，内部与上方开放。 -->
+    <model name="tray">
+      <static>true</static>
+      <pose>0.65 0.32 0.32 0 0 0.25</pose>
+      <link name="tray_bottom">
+        <pose>0 0 0.005 0 0 0</pose>
+        <collision name="bottom_collision"><geometry><box><size>0.24 0.18 0.01</size></box></geometry></collision>
+        <visual name="bottom_visual">
+          <geometry><box><size>0.24 0.18 0.01</size></box></geometry>
+          <material><ambient>0.12 0.55 0.38 1</ambient><diffuse>0.12 0.55 0.38 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="tray_east">
+        <pose>0.115 0 0.03 0 0 0</pose>
+        <collision name="east_collision"><geometry><box><size>0.01 0.18 0.04</size></box></geometry></collision>
+        <visual name="east_visual">
+          <geometry><box><size>0.01 0.18 0.04</size></box></geometry>
+          <material><ambient>0.12 0.55 0.38 1</ambient><diffuse>0.12 0.55 0.38 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="tray_west">
+        <pose>-0.115 0 0.03 0 0 0</pose>
+        <collision name="west_collision"><geometry><box><size>0.01 0.18 0.04</size></box></geometry></collision>
+        <visual name="west_visual">
+          <geometry><box><size>0.01 0.18 0.04</size></box></geometry>
+          <material><ambient>0.12 0.55 0.38 1</ambient><diffuse>0.12 0.55 0.38 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="tray_north">
+        <pose>0 0.085 0.03 0 0 0</pose>
+        <collision name="north_collision"><geometry><box><size>0.22 0.01 0.04</size></box></geometry></collision>
+        <visual name="north_visual">
+          <geometry><box><size>0.22 0.01 0.04</size></box></geometry>
+          <material><ambient>0.12 0.55 0.38 1</ambient><diffuse>0.12 0.55 0.38 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="tray_south">
+        <pose>0 -0.085 0.03 0 0 0</pose>
+        <collision name="south_collision"><geometry><box><size>0.22 0.01 0.04</size></box></geometry></collision>
+        <visual name="south_visual">
+          <geometry><box><size>0.22 0.01 0.04</size></box></geometry>
+          <material><ambient>0.12 0.55 0.38 1</ambient><diffuse>0.12 0.55 0.38 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
   </world>
 </sdf>

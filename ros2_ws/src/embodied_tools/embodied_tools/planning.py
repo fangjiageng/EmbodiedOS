@@ -31,6 +31,7 @@ from .planned_path import (ACCELERATION_SCALE, CONFIG, MIN_HEIGHT, Geometry, Pat
                            VELOCITY_SCALE, check_start,
                            error_pair, goal_matrix, ordered, pose_list)
 from .system_health_monitor import seconds
+from .tf_common import parameter
 
 
 # 连初次规划也只接受安装的 SRDF 所声明的接触对，不能信任外部放宽过的场景。
@@ -46,24 +47,28 @@ def request_scene() -> GetPlanningScene.Request:
     return GetPlanningScene.Request(components=c(components=flags))
 
 
-def scene_signature(scene, state) -> PlanningScene:
+def scene_signature(scene, state, lab=False) -> PlanningScene:
     # 逐关节核对 move_group 内部状态。碰撞矩阵、几何和附着物在执行前必须保持一致。
     msg = scene.robot_state.joint_state
     current = dict(zip(msg.name, msg.position, strict=True))
     if scene.robot_model_name != 'embodied_bot' or msg.header.frame_id != 'base_footprint':
         raise ValueError('WRONG_ROBOT_MODEL')
-    if scene.world.collision_objects or scene.world.octomap.octomap.data or (
+    if (not lab and scene.world.collision_objects) or scene.world.octomap.octomap.data or (
             scene.robot_state.attached_collision_objects):
         raise ValueError('UNSUPPORTED_SCENE')
     matrix = scene.allowed_collision_matrix
     allowed = {frozenset((a, b)) for a, row in zip(matrix.entry_names, matrix.entry_values, strict=True)
                for b, enabled in zip(matrix.entry_names, row.enabled, strict=True) if enabled}
-    if (matrix.default_entry_names or allowed != CONTACTS or
+    if (len(set(matrix.entry_names)) != len(matrix.entry_names)
+            or matrix.default_entry_names or allowed != CONTACTS or
             any(x.scale != 1. for x in scene.link_scale) or any(x.padding for x in scene.link_padding)):
         raise ValueError('COLLISION_POLICY_CHANGED')
     if set(current) != set(JOINTS) or len(msg.name) != len(JOINTS):
         raise ValueError('INCOMPLETE_MOVEIT_STATE')
-    check_start(state, current, [state[k] for k in ARM], 0.)
+    if state is not None:
+        check_start(state, current, [state[k] for k in ARM], 0.)
+    if lab:
+        return scene
     scene.robot_state = RobotState()
     scene.world.octomap.header.stamp = Time().to_msg()
     # CDR 对齐填充字节不稳定，比较 ROS 消息的全部业务字段。
@@ -101,6 +106,8 @@ class Preview:
 
 
 class Planner:
+    lab = None
+
     def __init__(self, api):
         self.api = api
         self.ttl = positive(api, 'plan_ttl_s', 120., 300.)
@@ -108,6 +115,7 @@ class Planner:
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, api)
         self.geometry = self.preview = self.pending = self.active = None
+        self.discarded = ('', '')
         self.busy = False
         self.epoch = self.deadline = 0
         self.cause = ''
@@ -121,8 +129,36 @@ class Planner:
         self.validity = api.create_client(GetStateValidity, '/check_state_validity')
         self.ompl = api.create_client(GetMotionPlan, '/plan_kinematic_path')
         self.scene = api.create_client(GetPlanningScene, '/get_planning_scene')
+        if parameter(api, 'scene_lab', False):
+            from .scene_manager import Manager
+            self.lab = Manager(self)
         self.server = ActionServer(api, PlanArm, '/robot/plan_arm', self.plan,
                                    goal_callback=self.reserve, cancel_callback=self.cancel)
+
+    request_scene = staticmethod(request_scene)
+
+    def signature(self, msg, state, syncing=False):
+        if self.lab and not syncing:
+            self.lab.verify(msg)
+        return scene_signature(msg, state, self.lab is not None)
+
+    def check_one(self, msg: PlanningScene, q: dict) -> None:
+        self.copy.apply(msg)
+        hit = self.copy.check(q, [[q[k] for k in ARM]], [0.])
+        if 'index' in hit:
+            raise ValueError('LAYOUT_COLLISION '+str(hit))
+
+    def review(self, scene, path, q, step):
+        from .scene_path import review
+        j = self.api.inputs.obs.joints
+        velocity = [j.velocity[j.name.index(k)] for k in ARM]
+        return self.lab.worker.submit(review, self.xml, scene, path, q, velocity, step)
+
+    def checked(self, result, path: Path) -> dict:
+        path.min_height, hit = result
+        if 'index' in hit:
+            raise ValueError(f'PATH_COLLISION v{self.lab.revision} {hit}')
+        return hit
 
     def parameters(self, event) -> None:
         if event.node in ('/move_group', '/robot_state_publisher', '/arm_controller'):
@@ -130,10 +166,23 @@ class Planner:
 
     def model(self, msg) -> None:
         self.invalidate('MODEL_CHANGED')
+        if self.lab:
+            self.lab.lost('MODEL_CHANGED')
         self.geometry = Geometry(Model(msg.data))
+        if self.lab:
+            from .scene_path import Copy, warmup
+            self.xml = msg.data
+            self.copy = Copy(msg.data)
+            # 在控制器就绪前启动工作进程并加载同一模型，避免首次预览阻塞发现。
+            self.lab.warmup = self.lab.worker.submit(warmup, msg.data)
+
+    def drop_preview(self, reason: str) -> None:
+        if getattr(self, 'preview', None):
+            self.discarded = self.preview.uid, reason
+        self.preview = None
 
     def invalidate(self, cause: str) -> None:
-        self.preview = None
+        self.drop_preview(cause)
         self.epoch += 1
         if self.busy and not self.cause:
             self.cause = cause
@@ -162,10 +211,12 @@ class Planner:
         obs = self.api.inputs.obs
         if obs and obs.joints_valid and (not self.recent or self.recent[-1] is not obs.joints):
             self.recent.append(obs.joints)
+        if self.lab:
+            self.lab.tick(wall)
         if self.preview and wall >= self.preview.expires:
-            self.preview = None
+            self.drop_preview('PLAN_EXPIRED')
         if self.busy and wall >= self.deadline:
-            self.invalidate('PLAN_TIMEOUT')
+            self.invalidate('SCENE_TIMEOUT' if self.lab and self.lab.writing else 'PLAN_TIMEOUT')
         if self.cause and self.pending:
             client, future = self.pending
             if not future.done():
@@ -190,8 +241,9 @@ class Planner:
     def snapshot(self):
         api = self.api
         state, fault = api.conditions(time.monotonic())
-        if fault or api.sim.lab or not api.sim.profile or not self.geometry:
-            raise ValueError(fault or 'EMPTY_WORLD_REQUIRED')
+        if (fault or api.sim.lab != bool(self.lab)
+                or not api.sim.profile or not self.geometry):
+            raise ValueError(fault or 'WRONG_PLANNING_WORLD')
         if not api.inputs.arm.ready or not api.inputs.grip.ready:
             raise ValueError('NOT_STABLE')
         if api.count_publishers('/joint_states') != 1 or api.count_publishers('/clock') != 1:
@@ -204,6 +256,11 @@ class Planner:
         # 首点前 0.25 s 预留给控制器插值。起始速度另收紧，避免小位差叠加残速。
         if any(abs(j.velocity[j.name.index(k)]) > .02 for k in ARM):
             raise ValueError('START_VELOCITY')
+        self.verify_tf()
+        return q, base_pose(state), seconds(j.header.stamp)
+
+    def verify_tf(self) -> None:
+        api = self.api
         # RSP 可能尚未广播最新一帧。只用近 120 ms 内有同戳 TF 的完整实测帧做交叉验证，
         # 计划和起点比较仍使用最新关节，绝不对任意时刻取 latest TF。
         for old in reversed(self.recent):
@@ -215,7 +272,7 @@ class Planner:
                 paired = sample(old.name, old.position, t, api.inputs.clock.stamp)
                 measured = tf_pose(self.tf.lookup_transform(BASE, TCP, stamp).transform)
                 check_tcp(self.geometry.model.pose(paired), measured, 'TF_MISMATCH')
-                return q, base_pose(state), seconds(j.header.stamp)
+                return
         raise ValueError('TF_UNAVAILABLE')
 
     def verify(self, plan: Preview) -> None:
@@ -223,6 +280,11 @@ class Planner:
             raise ValueError('PLAN_EXPIRED')
         q, base, _ = self.snapshot()
         check_start(plan.start, q, plan.path.message.points[0].positions, np.linalg.norm(base-plan.base))
+        if self.lab:
+            self.lab.require()
+            if (plan.summary['session'], plan.summary['revision']) != (
+                    self.lab.session, self.lab.revision):
+                raise ValueError('SCENE_VERSION_CHANGED')
         if plan.path.message != plan.original:
             raise ValueError('PLAN_CHANGED')
 
@@ -262,7 +324,10 @@ class Planner:
                        solver_tip=FLANGE, tcp=TCP, frame=BASE, planning_frame='base_footprint',
                        joints=list(ARM), planner='ompl/arm[RRTConnect]', epoch=self.epoch,
                        tool=pose_list(geometry.tool), width_m=sum(start[k] for k in FINGERS))
-        scene = scene_signature((await self.call(self.scene, request_scene())).scene, start)
+        if self.lab:
+            self.lab.require()
+            summary.update(session=self.lab.session, revision=self.lab.revision)
+        scene = self.signature((await self.call(self.scene, request_scene())).scene, start)
         await self.collision(start, 'START')
         if req.operation == 'pose':
             goal = goal_matrix(req.tcp, self.api.inputs.clock.stamp)
@@ -282,6 +347,24 @@ class Planner:
         if max(abs(target-summary['start'])) <= 1.e-4:
             raise ValueError('ALREADY_THERE')
         await self.collision({**start, **dict(zip(ARM, target))}, 'GOAL')
+        # OMPL 的路径简化可能切过窄角。只在预览阶段、同一快照下丢弃不合格
+        # 候选并有限重搜，记录每个失败。不重试下发，运动中绝不自动改路。
+        rejected = summary['rejected_candidates'] = []
+        for attempt in range(3 if self.lab else 1):
+            try:
+                return await self.candidate(summary, start, base, goal, target, scene)
+            except ValueError as exc:
+                if not self.lab or not str(exc).startswith('PATH_COLLISION'):
+                    raise
+                rejected.append(str(exc))
+                if attempt == 2:
+                    raise
+                self.signature((await self.call(self.scene, request_scene())).scene, start)
+                current, actual, _ = self.snapshot()
+                check_start(start, current, summary['start'], np.linalg.norm(actual-base))
+
+    async def candidate(self, summary, start, base, goal, target, scene) -> Preview:
+        geometry = self.geometry
         self.active.publish_feedback(PlanArm.Feedback(stage='OMPL'))
         request = GetMotionPlan.Request()
         p = request.motion_plan_request
@@ -313,12 +396,18 @@ class Planner:
                        samples=len(path.samples),
                        raw_points=len(response.trajectory.joint_trajectory.points))
         summary['end_error'] = check_tcp(goal, geometry.model.pose(dict(zip(ARM, end))), 'END_FK')
-        for values in path.samples:
-            state = {**start, **dict(zip(ARM, values))}
-            path.min_height = min(path.min_height, geometry.height(state))
-            if path.min_height < MIN_HEIGHT:
-                raise ValueError('GROUND_CLEARANCE')
-            await self.collision(state, 'PATH')
+        if self.lab:
+            from .scene_path import STEP_S
+            job = self.review(scene, path, start, STEP_S)
+            summary['collision_check'] = self.checked(await self.lab.wait(job), path)
+            self.signature((await self.call(self.scene, request_scene())).scene, start)
+        else:
+            for values in path.samples:
+                state = {**start, **dict(zip(ARM, values))}
+                path.min_height = min(path.min_height, geometry.height(state))
+                if path.min_height < MIN_HEIGHT:
+                    raise ValueError('GROUND_CLEARANCE')
+                await self.collision(state, 'PATH')
         summary['min_height_m'] = path.min_height
         return Preview(uuid.uuid4().hex, time.monotonic()+self.ttl, start, base, goal, path,
                        scene, deepcopy(path.message), summary)

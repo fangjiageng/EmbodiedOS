@@ -51,7 +51,7 @@ class RobotApi(Node):
         if parameter(self, 'use_moveit', False):
             from .planning import Planner
             if not self.sim or not self.sim.profile:
-                raise ValueError('MoveIt 仅用于受控空场实验')
+                raise ValueError('MoveIt 仅用于受控机械臂实验')
             self.planner = Planner(self)
             self.plan_server = ActionServer(
                 self, ExecutePlan, '/robot/execute_plan', self.execute,
@@ -72,6 +72,8 @@ class RobotApi(Node):
     def reset(self) -> None:
         if self.sim:
             self.sim.reset()
+        if self.planner and self.planner.lab:
+            self.planner.lab.lost('CLOCK_RESET')
         self.revoke('CLOCK_RESET')
         if self.task:
             self.task.after = 0.
@@ -137,7 +139,7 @@ class RobotApi(Node):
             state.reason = fault or self.inputs.start_error(self.sim.lab)
             if not state.reason:
                 state.reason = 'READY' if self.enabled else 'DISABLED'
-                state.ready_for_preset = self.enabled
+                state.ready_for_preset = self.enabled and not (self.planner and self.sim.lab)
         flags = (state.reason, state.execution_state, state.enabled, state.joints_valid,
                  state.odom_valid, state.time_consistent, state.health_valid, state.health_level,
                  state.controllers_ready, state.base_stopped)
@@ -167,7 +169,11 @@ class RobotApi(Node):
             response.message = '许可已撤销，正在确认停止' if self.task else '许可已撤销'
         else:
             self.update()
-            if self.enabled:
+            if self.planner and self.sim.lab and (not self.planner.lab or
+                                                  self.planner.lab.expected is None or
+                                                  self.planner.lab.writing):
+                response.message = 'SCENE_INVALID'
+            elif self.enabled:
                 response.success, response.message = True, '已启用'
             # OMPL 的合法终点可能离开旧预设折线。此时只能启用计划，预设仍按原规则接单。
             elif self.task or (self.current.reason != 'DISABLED' and not (
@@ -197,7 +203,8 @@ class RobotApi(Node):
         if planned and reason == 'READY':
             plan = self.planner.preview
             if not plan or plan.uid != request.plan_id:
-                reason = 'UNKNOWN_OR_EXPIRED_PLAN'
+                uid, cause = self.planner.discarded
+                reason = cause if uid and uid == request.plan_id else 'UNKNOWN_OR_EXPIRED_PLAN'
             else:
                 try:
                     self.planner.verify(plan)
@@ -205,6 +212,8 @@ class RobotApi(Node):
                     self.planner.preview = None
                     reason = str(exc)
         width = isinstance(request, SetGripperWidth.Goal)
+        if not planned and self.planner and self.sim.lab:
+            reason = 'LAB_REQUIRES_PLAN'
         if not planned and reason == 'READY':
             if width:
                 try:
@@ -268,6 +277,8 @@ class RobotApi(Node):
             self.sim.reset()
         self.timer.cancel()
         if self.planner:
+            if self.planner.lab:
+                self.planner.lab.close()
             self.planner.server.destroy()
             self.plan_server.destroy()
         self.width_server.destroy()

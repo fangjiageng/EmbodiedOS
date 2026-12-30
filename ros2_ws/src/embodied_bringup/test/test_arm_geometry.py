@@ -9,6 +9,7 @@ from embodied_tools.kinematics import BASE, FLANGE, Model, angle_error, errors, 
 from embodied_tools.preset import OBSERVE, PRE_GRASP, SEGMENTS, STOWED, ZERO, plan
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
 import xacro
 
 
@@ -73,10 +74,10 @@ def obstacles():
     for m in ET.parse(lab).findall('world/model'):
         for link in m.findall('link'):
             pos = np.eye(4)
-            for part in [m, link]:
+            for part in [m, link, link.find("collision")]:
                 xyz = np.array(part.findtext('pose', '0 0 0 0 0 0').split(), float)
-                assert not xyz[3:].any()
-                pos[:3, 3] += xyz[:3]
+                pos[:3, 3] += pos[:3, :3] @ xyz[:3]
+                pos[:3, :3] = pos[:3, :3] @ Rotation.from_euler("xyz", xyz[3:]).as_matrix()
             extent = extents(link.find('collision/geometry'))
             if m.get('name') in ('cube', 'cylinder'):
                 # 同时包住释放和沉降后的位置，避免只检查物体初始高度。

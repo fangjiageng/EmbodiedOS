@@ -1,5 +1,8 @@
 # Task 04 · Gazebo Harmonic 被动仿真
 
+> `manipulation_lab` 已在桌面左侧增加五个独立碰撞体组成的开口托盘。要让规划器也看到这些物体，请用[受管实验室](planning_scene.md)执行显式同步。默认被动仿真不启动 MoveIt。
+
+
 本文对应默认的 `use_control:=false`，观察重力、惯性、接触和自然消能。机器人没有驱动、制动、机械臂保姿或夹爪控制器。先看空场中的自由落地，再进入室内和工作台场景。机器人尺寸的来源见[建模指南](robot_description.md)。
 
 此入口默认 `use_sensors:=false`。指定 `use_sensors:=true` 时，只在当次世界副本里加载 Sensors 与 Imu，传感器配置从同一个机器人描述展开。整机、降分辨率、EGL 和只读回放见[传感器指南](sensors.md)。

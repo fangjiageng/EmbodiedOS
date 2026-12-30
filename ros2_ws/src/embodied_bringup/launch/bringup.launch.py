@@ -38,6 +38,9 @@ def view(controlled: bool, sensors: bool, lab: bool, moveit: bool) -> list:
             tf['Frames'][frame] = {'Value': frame != 'wrist_optical_frame' or sensors}
         manager['Views']['Current']['Focal Point'] = {'X': .15, 'Y': 0., 'Z': .4}
     if moveit:
+        displays.append({'Class': 'moveit_rviz_plugin/PlanningScene', 'Name': 'Lab scene',
+                         'Enabled': True, 'Planning Scene Topic': '/monitored_planning_scene',
+                         'Scene Robot': {'Show Robot Visual': False}})
         # 仅显示经复验的轨迹和 TCP 目标。真实 RobotModel 始终跟随 /joint_states。
         displays.extend([
             {'Class': 'moveit_rviz_plugin/Trajectory', 'Name': 'Preview only', 'Enabled': True,
@@ -78,8 +81,9 @@ def start(context) -> list:
     sensors = arg('use_sensors') == 'true'
     replay = arg('mode') == 'replay'
     moveit = arg('use_moveit') == 'true'
-    if moveit and (arg('world') != 'empty_world' or not controlled or replay):
-        raise ValueError('MoveIt 入口仅支持受控 empty_world')
+    if moveit and (arg('world') not in ('empty_world', 'manipulation_lab') or not controlled or replay):
+        raise ValueError('MoveIt 入口仅支持受控空场或实验室')
+    managed = 'true' if moveit and arg('world') == 'manipulation_lab' else 'false'
     lab = 'true' if moveit else arg('arm_lab')
     mode = 'controlled' if controlled else 'passive'
     actions = [RegisterEventHandler(OnProcessExit(on_exit=fail_fast)),
@@ -93,9 +97,9 @@ def start(context) -> list:
         actions += [include('embodied_simulation', 'simulation', use_rviz='false', **args),
                     include('embodied_tools', 'monitoring', mode=mode, use_sensors=arg('use_sensors')),
                     include('embodied_tools', 'robot_api', mode=mode, arm_lab=lab,
-                            use_moveit=arg('use_moveit'))]
+                            use_moveit=arg('use_moveit'), scene_lab=managed)]
         if moveit:
-            actions.append(include('embodied_moveit_config', 'move_group'))
+            actions.append(include('embodied_moveit_config', 'move_group', scene_lab=managed))
     if sensors:
         actions.append(Node(package='embodied_tools', executable='sensor_monitor',
                             parameters=[{'use_sim_time': True, 'resolution': arg('resolution'),

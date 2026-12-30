@@ -12,7 +12,7 @@ from rclpy.time import Time
 from .arm_state import tf_pose
 from .kinematics import BASE, TCP
 from .planned_path import DRIFT_M, GRIP_M, error_pair, pose_list
-from .planning import base_pose, request_scene, scene_signature
+from .planning import base_pose, request_scene
 from .preset import GOAL
 from .preset_task import PresetTask
 from .system_health_monitor import seconds
@@ -23,7 +23,7 @@ class PlanTask(PresetTask):
         super().__init__(api, 'plan/' + plan.uid)
         self.plan = plan
         self.planner = api.planner
-        self.pending = None
+        self.pending = self.review = None
         self.report = {'plan_id': plan.uid}
 
     def dispatch(self, wall: float) -> None:
@@ -31,6 +31,18 @@ class PlanTask(PresetTask):
         client = self.planner.scene
         if wall - self.accepted_at >= self.api.discovery_timeout or not client.service_is_ready():
             self.interrupt('SCENE_UNAVAILABLE')
+        elif self.planner.lab and 'check' not in self.report:
+            # 先按已绑定的快照加密复算。完成之后才发起最后一次权威查询。
+            try:
+                if not self.review:
+                    from .scene_path import STEP_S
+                    q, _, _ = self.planner.snapshot()
+                    self.review = self.planner.review(self.plan.scene, self.plan.path, q, STEP_S/2)
+                elif self.review.done():
+                    hit = self.planner.checked(self.review.result(), self.plan.path)
+                    self.report.update(revision=self.planner.lab.revision, check=hit)
+            except (RuntimeError, ValueError) as exc:
+                self.interrupt(str(exc))
         elif self.pending is None:
             self.pending = client.call_async(request_scene())
         elif self.pending.done():
@@ -47,7 +59,8 @@ class PlanTask(PresetTask):
             self.planner.verify(self.plan)
             if self.pending.exception():
                 return 'SCENE_UNAVAILABLE'
-            if scene_signature(self.pending.result().scene, self.plan.start) != self.plan.scene:
+            scene = self.planner.signature(self.pending.result().scene, self.plan.start)
+            if not self.planner.lab and scene != self.plan.scene:
                 return 'SCENE_CHANGED'
             self.planner.geometry.validate(self.plan.path.message)
         except ValueError as exc:
@@ -62,7 +75,7 @@ class PlanTask(PresetTask):
 
     def step(self, wall, state, fault) -> bool:
         if not self.cause and not fault:
-            if self.planner.epoch != self.plan.summary['epoch'] or self.api.sim.lab:
+            if self.planner.epoch != self.plan.summary['epoch']:
                 fault = 'CONFIG_CHANGED'
             elif (not self.api.inputs.valid_fingers() or
                   abs(sum(self.api.inputs.fingers)-self.plan.summary['width_m']) > 2*GRIP_M):

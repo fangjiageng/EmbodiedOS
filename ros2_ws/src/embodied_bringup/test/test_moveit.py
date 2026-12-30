@@ -23,9 +23,9 @@ from test_scenes import process
 
 
 class Bench(Trial):
-    def __init__(self):
+    def __init__(self, world='empty_world'):
         self.drift = 0.
-        super().__init__('empty_world')
+        super().__init__(world)
         self.preview = None
         self.ids = set()
         self.planning = ActionClient(self.node, PlanArm, '/robot/plan_arm')
@@ -69,6 +69,7 @@ class Bench(Trial):
             assert self.ids == before
             return result.plan_id, summary
         assert not result.plan_id and reply.status == 6 and self.ids == before
+        return result
 
     def execute(self, uid):
         return self.get(self.execution.send_goal_async(ExecutePlan.Goal(plan_id=uid)))

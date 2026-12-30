@@ -7,6 +7,10 @@
   <license>All rights reserved</license>
   <buildtool_depend>python3-setuptools</buildtool_depend>
   <exec_depend>embodied_interfaces</exec_depend>
+  <exec_depend>shape_msgs</exec_depend>
+  <exec_depend>gz_transport_vendor</exec_depend>
+  <exec_depend>gz_msgs_vendor</exec_depend>
+  <exec_depend>python3-protobuf</exec_depend>
   <exec_depend>moveit_msgs</exec_depend>
   <exec_depend>embodied_moveit_config</exec_depend>
   <exec_depend>trajectory_msgs</exec_depend>

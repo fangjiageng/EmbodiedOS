@@ -4,7 +4,9 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.2 · Task 10**。[MoveIt 2 实验](docs/moveit2.md)在独立 Gazebo 空场中用关节角或 TCP 位姿规划，支持 RViz2 只读预览、按编号执行、取消与停稳验证。沿用[机械臂正运动学与夹爪](docs/arm_kinematics.md)的工具坐标、许可和互斥。桌面与物体还没有同步到规划场景。
+当前为 **V0.2 · Task 11**。[规划场景实验](docs/planning_scene.md)从 Gazebo 读回工作台、托盘、方块和圆柱，比较同一机械臂目标的直达、绕行和封堵。沿用 [Task 10 空场规划](docs/moveit2.md)的按编号执行、取消和停稳验证。附着方块只在本地碰撞副本中验证。
+
+在两个已加载工作空间、使用同一空闲域与分区的终端中，A 运行 `ros2 launch embodied_bringup bringup.launch.py world:=manipulation_lab use_moveit:=true use_sensors:=false use_rviz:=true`。监控正常后，B 运行 `ros2 run embodied_tools arm_plan session`，逐条输入 `scene sync`、`scene detour`、`joint --angles 1.2 0 0 0 0 0`。这三条只切换布局并预览。实际执行与故障恢复见[分终端步骤](docs/planning_scene.md#亲手复现)。
 
 前置能力见[整机传感器与录制](docs/sensors.md)、[机器人应用接口](docs/robot_interfaces.md)、[控制指南](docs/control.md)、[监控实验](docs/monitoring.md)和[路线图](docs/roadmap.md)。
 
@@ -14,7 +16,7 @@ scripts/       环境检查、依赖解析、构建与测试
 ros2_ws/src/
   embodied_bringup/      整机启动、RViz 观测、限时录制与只读回放
   embodied_description/  EmbodiedBot Xacro 模型、Launch 与 RViz2 配置
-  embodied_moveit_config/ SRDF、KDL、OMPL 与只读 move_group
+  embodied_moveit_config/ SRDF、KDL、OMPL、仅规划的 move_group 与本地 FCL 检查
   embodied_control/      仿真硬件接口、控制器、诊断与运动演示
   embodied_simulation/   Gazebo 世界、实体生成、时钟、关节和传感器桥接
   embodied_core/        C++17 状态快照、关节校验、心跳和 TF 查询

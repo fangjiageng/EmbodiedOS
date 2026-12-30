@@ -91,15 +91,17 @@ def test_plan_lifetime():
     p = Planner.__new__(Planner)
     p.epoch, p.busy, p.cause, p.pending = 0, False, '', None
     p.api = SimpleNamespace(inputs=SimpleNamespace(obs=None))
-    p.preview = SimpleNamespace(expires=10.)
+    p.preview = SimpleNamespace(uid='first', expires=10.)
     p.tick(10.)
+    assert p.discarded == ('first', 'PLAN_EXPIRED')
     assert p.preview is None
     with pytest.raises(ValueError, match='EXPIRED'):
         p.verify(SimpleNamespace(expires=-1.))
     for fault in ('DISABLED', 'CANCELED', 'CLOCK_RESET', 'CONFIG_CHANGED'):
         p.recent, p.tf = [], []
-        p.preview, p.busy, p.cause = object(), True, ''
+        p.preview, p.busy, p.cause = SimpleNamespace(uid='second'), True, ''
         p.invalidate(fault)
+        assert p.discarded == ('second', fault)
         assert p.preview is None and p.cause == fault
 
 

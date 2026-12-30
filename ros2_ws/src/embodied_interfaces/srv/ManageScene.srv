@@ -1,0 +1,5 @@
+# show 仅读取；sync 按当前物理布局恢复；clear / detour / blocked 切换静态布局。
+string operation
+---
+bool success
+string detail

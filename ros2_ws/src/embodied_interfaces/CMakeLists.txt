@@ -13,6 +13,7 @@ find_package(nav_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/RobotState.msg"
   "srv/GetRobotStatus.srv"
+  "srv/ManageScene.srv"
   "action/MoveToPreset.action"
   "action/SetGripperWidth.action"
   "action/PlanArm.action"
