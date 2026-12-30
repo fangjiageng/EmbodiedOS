@@ -84,6 +84,9 @@ def start(context) -> list:
     if moveit and (arg('world') not in ('empty_world', 'manipulation_lab') or not controlled or replay):
         raise ValueError('MoveIt 入口仅支持受控空场或实验室')
     managed = 'true' if moveit and arg('world') == 'manipulation_lab' else 'false'
+    pick = arg('pick_layout') != 'off'
+    if pick and managed != 'true':
+        raise ValueError('pick_layout 仅用于受管 manipulation_lab')
     lab = 'true' if moveit else arg('arm_lab')
     mode = 'controlled' if controlled else 'passive'
     actions = [RegisterEventHandler(OnProcessExit(on_exit=fail_fast)),
@@ -94,10 +97,13 @@ def start(context) -> list:
         args = {k: arg(k) for k in ('world', 'arm_lab', 'gui', 'use_control', 'use_sensors',
                                     'resolution', 'headless_rendering', 'paused')}
         args['arm_lab'] = lab
+        args['pick_layout'] = arg('pick_layout')
         actions += [include('embodied_simulation', 'simulation', use_rviz='false', **args),
                     include('embodied_tools', 'monitoring', mode=mode, use_sensors=arg('use_sensors')),
                     include('embodied_tools', 'robot_api', mode=mode, arm_lab=lab,
-                            use_moveit=arg('use_moveit'), scene_lab=managed)]
+                            use_moveit=arg('use_moveit'), scene_lab=managed,
+                            pick_config=str(share('embodied_simulation')/'config/pick.yaml')
+                            if pick else '')]
         if moveit:
             actions.append(include('embodied_moveit_config', 'move_group', scene_lab=managed))
     if sensors:
@@ -115,6 +121,7 @@ def generate_launch_description() -> LaunchDescription:
                  gui='false', use_rviz='false',
                  paused='false', headless_rendering='true')
     return LaunchDescription([
+        DeclareLaunchArgument('pick_layout', default_value='off', choices=['off', 'cube', 'empty']),
         DeclareLaunchArgument('mode', default_value='sim', choices=['sim', 'replay']),
         DeclareLaunchArgument('world', default_value='empty_world',
                               choices=['empty_world', 'indoor_room', 'manipulation_lab']),

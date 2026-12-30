@@ -169,7 +169,10 @@ class RobotApi(Node):
             response.message = '许可已撤销，正在确认停止' if self.task else '许可已撤销'
         else:
             self.update()
-            if self.planner and self.sim.lab and (not self.planner.lab or
+            if (self.planner and self.planner.lab and self.planner.lab.pick
+                    and self.planner.lab.pick.used and not self.enabled):
+                response.message = 'PICK_RESET_REQUIRED'
+            elif self.planner and self.sim.lab and (not self.planner.lab or
                                                   self.planner.lab.expected is None or
                                                   self.planner.lab.writing):
                 response.message = 'SCENE_INVALID'

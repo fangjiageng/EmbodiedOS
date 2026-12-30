@@ -1,0 +1,1809 @@
+{
+  "date": "2026-12-30",
+  "formal_configuration": "0b9574de10d59099309ca76dd04516cef598b9278264f5f1e74adf4f65a0fae7",
+  "runs": [
+    {
+      "configuration": "de237b96f8065bf28555f51da04e96473f2669ef613e8fe5fc19e2e89f889f27",
+      "round": 1,
+      "accepted": false,
+      "run_id": "8965a11b51fd4c5a86ff63c36d1594a7",
+      "case": "cancel-approach",
+      "domain": 223,
+      "partition": "pick_25fc5f4652ac4017867e64f39a44caff",
+      "online": "FAILED",
+      "stage": "APPROACH",
+      "reason": "CANCELED",
+      "physical": "UNCONFIRMED",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true
+      },
+      "frames": 735,
+      "gap_s": 0.018000000000000682,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": -0.000779023987318439,
+      "final_xyz": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "control_ok": true,
+      "path": "data/runs/task12/cancel-approach-12463dc751/1",
+      "elapsed_s": 12.144000000000002,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 11.032,
+          "start": 9.386
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 11.032,
+          "revision": 1,
+          "end": 19.262,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 19.262,
+          "revision": 1,
+          "ok": false,
+          "end": 21.53
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "scene_trusted": false,
+      "evidence_sha256": {
+        "online.json": "d26ea4eac28a8af130ac390a045bbab2d8cf1cc45c1805d3adfa3bd2d8834dd4",
+        "scene.json": "97c7058ee793d2f2ca04f1a1bbd45be10b453a54cf86680825e174058904a3cd",
+        "physics.json.gz": "7d3dc6cc7614b244489123571ae26cf5e094fc5306d3526156259cdc1242ae3e"
+      },
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "transitions": [],
+      "stop": {
+        "plan_id": "cd6c7ecf353041dcb01b7a14b9ae8864",
+        "revision": 1,
+        "check": {
+          "gap_m": 0.006499147235460563,
+          "nearest": [
+            "workbench",
+            "left_finger_link"
+          ],
+          "gap_index": 754,
+          "gap_time_s": 3.765625,
+          "count": 805,
+          "step_s": 0.005,
+          "max_step_rad": 0.0006104255935859282
+        },
+        "identical": true,
+        "start_s": 19.868,
+        "controller_status": 5,
+        "controller_code": 0,
+        "controller_message": "",
+        "controller_id": "20d0e1b450e84c2e8564153279263284",
+        "first_cause": "CANCELED",
+        "stop_wall_s": 0.3467097630000353,
+        "detail": "CANCELED max_error_rad=0.190505 stable_s=0.280 child_samples=26"
+      }
+    },
+    {
+      "configuration": "de237b96f8065bf28555f51da04e96473f2669ef613e8fe5fc19e2e89f889f27",
+      "round": 1,
+      "accepted": false,
+      "run_id": "7ac2c47d56c04e1f92ad6b8e74bdf3e3",
+      "case": "cancel-hold",
+      "domain": 223,
+      "partition": "pick_da02934a36af436ea632c493284f54b0",
+      "online": "FAILED",
+      "stage": "TEST_LIFT",
+      "reason": "CANCELED",
+      "physical": "UNCONFIRMED",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true
+      },
+      "frames": 1084,
+      "gap_s": 0.018000000000000682,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 12.359028075740103,
+      "final_xyz": [
+        0.03993696853965208,
+        -0.3150013634878287,
+        0.20709709485344518
+      ],
+      "slip_mm": 0.0004720428780982034,
+      "slip_deg": 1.7075472925031877e-06,
+      "contact_pairs": [
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "passive_s": 1.2799999999999976,
+      "passive_drop_mm": 0.0,
+      "passive_contact": true,
+      "control_ok": true,
+      "path": "data/runs/task12/cancel-hold-4736585cf6/1",
+      "elapsed_s": 17.822000000000003,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 8.564,
+          "start": 6.9670000000000005
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 8.564,
+          "revision": 1,
+          "end": 16.994,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 16.994,
+          "revision": 1,
+          "end": 21.988,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 21.988,
+          "revision": 1,
+          "end": 22.925,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 22.925,
+          "revision": 3,
+          "ok": false,
+          "end": 24.789
+        }
+      ],
+      "stopped": true,
+      "phase": "attached",
+      "possible_load": true,
+      "scene_trusted": false,
+      "evidence_sha256": {
+        "online.json": "b66198413ca69663b4e0daf6614e7026583dc5dc58a84221b04fe6693ceec176",
+        "scene.json": "1037c69abff89f8be4a1a8429d6d45b9f687498a4e891a9456e7dbbf5b10d362",
+        "physics.json.gz": "fbcc821746a6f4adbbbee06a512d410be6b6274192595161444498837198e6d2"
+      },
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "CLOSE": {
+        "width_mm": 59.99858666714797,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 22.533,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.05998035470253815,
+          "uuid": "7fe2624a7a85428887c7df273fad3171"
+        }
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 22.001
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 22.925
+        }
+      ],
+      "stop": {
+        "plan_id": "daf9fce7c2f64d35a94fd4e437c5975e",
+        "revision": 3,
+        "check": {
+          "gap_m": 0.0004991473119649613,
+          "nearest": [
+            "workbench",
+            "cube"
+          ],
+          "gap_index": 11,
+          "gap_time_s": 0.055,
+          "count": 573,
+          "step_s": 0.005,
+          "max_step_rad": 0.0005953734472299299
+        },
+        "identical": true,
+        "start_s": 23.279,
+        "controller_status": 5,
+        "controller_code": 0,
+        "controller_message": "",
+        "controller_id": "6130e88bae3c49b881e0d5e2dd1ffaab",
+        "first_cause": "CANCELED",
+        "stop_wall_s": 0.34599466600002415,
+        "detail": "CANCELED max_error_rad=0.105667 stable_s=0.270 child_samples=24"
+      }
+    },
+    {
+      "configuration": "de558162aafa02d3655554be7ac46ff9eba28525aa8ead311fa241b4440f19c1",
+      "round": 1,
+      "accepted": false,
+      "run_id": "b6fbe97ed55f4360b8e65160f15eabaf",
+      "case": "empty",
+      "domain": 222,
+      "partition": "pick_a10339fc458e483bbbe8bce71f7c1a1c",
+      "online": "FAILED",
+      "stage": "CLOSE",
+      "reason": "EMPTY",
+      "physical": "ABSENT",
+      "checks": {
+        "coverage": true
+      },
+      "frames": 1022,
+      "gap_s": 0.018000000000000682,
+      "control_ok": true,
+      "path": "data/runs/task12/empty-44dc392925/1",
+      "elapsed_s": 16.987000000000002,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 9.054,
+          "start": 7.395
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 9.054,
+          "revision": 1,
+          "end": 17.917,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 17.917,
+          "revision": 1,
+          "end": 23.317,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 23.317,
+          "revision": 1,
+          "ok": false,
+          "end": 24.382
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "scene_trusted": false,
+      "evidence_sha256": {
+        "online.json": "504a6cb7f979d6e23391bd5172bf69977efd97bfe88b63a8c89fe611c17831cf",
+        "scene.json": "8dbfa1a0970c8b3c387c8bf23aa804f9146019a349072e59d300caa71f461703",
+        "replay.log": "ac8c5497149b01b64a952254c47e3ea02cbe27e907e3ddddbe677974c11c3501",
+        "physics.json.gz": "5fa8ee116067c386aec0fdd3ef071e0e6c59da1b79f60477a61d47870d59bf91"
+      },
+      "CLOSE": {
+        "width_mm": 59.400001900138065,
+        "bits": 0,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 23.917,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.05957197697581758,
+          "uuid": "7b1ec1949c4240128fefca0b81fd4921"
+        }
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 23.333
+        },
+        {
+          "event": "cancel",
+          "phase": "world",
+          "revision": 3,
+          "stamp": 24.382
+        }
+      ],
+      "replay": [
+        "received {'/clock': 19226, '/tf': 1356, '/joint_states': 1888, '/odom': 944, '/tf_static': 1, '/robot_description': 1} unique_clock True",
+        "PASS 全部观测计数、白名单摘要与晚加入 TF"
+      ]
+    },
+    {
+      "configuration": "0b9574de10d59099309ca76dd04516cef598b9278264f5f1e74adf4f65a0fae7",
+      "round": 1,
+      "accepted": true,
+      "run_id": "b4690ec85ead4981bb40c81fc0fabf09",
+      "case": "five",
+      "domain": 221,
+      "partition": "pick_e94846b3f0ba47f6aa8a06628710bbce",
+      "online": "RELEASED_PENDING_EVALUATION",
+      "stage": "VERIFY",
+      "reason": "",
+      "physical": "PASS",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true,
+        "lift": true,
+        "carry": true,
+        "inside": true,
+        "settled": true
+      },
+      "frames": 2740,
+      "gap_s": 0.018000000000000682,
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 74.99994733560698,
+      "final_xyz": [
+        -0.15423962800465807,
+        -0.3250266103351405,
+        0.20499982306124068
+      ],
+      "slip_mm": 0.026630841204329497,
+      "slip_deg": 2.4148365394514667e-06,
+      "contact_pairs": [
+        "bottom_collision",
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "lift_mm": 39.99956383292755,
+      "clearance_mm": 12.999903857577488,
+      "hold_s": 1.0549999999999997,
+      "stable_s": 2.3290000000000006,
+      "placement_mm": 0.7608375073193239,
+      "margin_mm": 30.02660736712652,
+      "max_m_s": 0.0,
+      "max_rad_s": 0.0,
+      "elapsed_s": 46.17,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 8.781,
+          "start": 7.349
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 8.781,
+          "revision": 1,
+          "end": 17.313,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 17.313,
+          "revision": 1,
+          "end": 22.362,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 22.362,
+          "revision": 1,
+          "end": 23.389,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 23.389,
+          "revision": 3,
+          "end": 27.872,
+          "ok": true
+        },
+        {
+          "stage": "TRANSFER",
+          "start": 27.872,
+          "revision": 3,
+          "end": 36.471,
+          "ok": true
+        },
+        {
+          "stage": "LOWER",
+          "start": 36.471,
+          "revision": 3,
+          "end": 41.267,
+          "ok": true
+        },
+        {
+          "stage": "RELEASE",
+          "start": 41.267,
+          "revision": 3,
+          "end": 42.303,
+          "ok": true
+        },
+        {
+          "stage": "RETREAT",
+          "start": 42.303,
+          "revision": 4,
+          "end": 51.214,
+          "ok": true
+        },
+        {
+          "stage": "VERIFY",
+          "start": 51.214,
+          "revision": 4,
+          "end": 53.519,
+          "ok": true
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "CLOSE": {
+        "width_mm": 59.99882798338482,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 22.962,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.059985275417364904,
+          "uuid": "20036050111c4f18b9317551b6a329f3"
+        }
+      },
+      "RELEASE": {
+        "width_mm": 75.99999809987695,
+        "bits": 4,
+        "last_step": {
+          "target": 0.038,
+          "stamp": 41.864,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.07582802437930998,
+          "uuid": "d220aecf1ead449d8f6b6dedaefb7ca2"
+        }
+      },
+      "path": "data/runs/task12/five-4583f5b8c7/1",
+      "scene_trusted": true,
+      "evidence_sha256": {
+        "online.json": "e335218c0401c01a9208456546041567aec59e5f335446906b02ebc9b1502145",
+        "scene.json": "470ecb07d8c4c9eaea8bd35ac1a0d6c09ff063a6985fa979689f272ca31a21fc",
+        "physics.json.gz": "aaf0ab238cf11fbdb1f18b99d79962024401dd5bd0fe1ae63c1055b37bbf228e"
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 22.38
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 23.389
+        },
+        {
+          "event": "release",
+          "phase": "world",
+          "revision": 4,
+          "stamp": 42.303
+        }
+      ]
+    },
+    {
+      "configuration": "0b9574de10d59099309ca76dd04516cef598b9278264f5f1e74adf4f65a0fae7",
+      "round": 2,
+      "accepted": true,
+      "run_id": "2731cf29d26241268051c4cd2fe48a58",
+      "case": "five",
+      "domain": 222,
+      "partition": "pick_a9ffa875eb4347cebad5d552cb876c58",
+      "online": "RELEASED_PENDING_EVALUATION",
+      "stage": "VERIFY",
+      "reason": "",
+      "physical": "PASS",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true,
+        "lift": true,
+        "carry": true,
+        "inside": true,
+        "settled": true
+      },
+      "frames": 2871,
+      "gap_s": 0.018000000000000682,
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 74.99992802100172,
+      "final_xyz": [
+        -0.15423968262841747,
+        -0.32502661036610153,
+        0.20499982301509898
+      ],
+      "slip_mm": 0.026631136109514175,
+      "slip_deg": 1.7075472925031877e-06,
+      "contact_pairs": [
+        "bottom_collision",
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "lift_mm": 39.99956383296571,
+      "clearance_mm": 12.999897784063963,
+      "hold_s": 1.054000000000002,
+      "stable_s": 2.3460000000000036,
+      "placement_mm": 0.7607829180770765,
+      "margin_mm": 30.026607400455763,
+      "max_m_s": 0.0,
+      "max_rad_s": 0.0,
+      "elapsed_s": 48.461,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 8.263,
+          "start": 6.77
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 8.263,
+          "revision": 1,
+          "end": 16.325,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 16.325,
+          "revision": 1,
+          "end": 21.275,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 21.275,
+          "revision": 1,
+          "end": 22.287,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 22.287,
+          "revision": 3,
+          "end": 27.687,
+          "ok": true
+        },
+        {
+          "stage": "TRANSFER",
+          "start": 27.687,
+          "revision": 3,
+          "end": 35.534,
+          "ok": true
+        },
+        {
+          "stage": "LOWER",
+          "start": 35.534,
+          "revision": 3,
+          "end": 40.935,
+          "ok": true
+        },
+        {
+          "stage": "RELEASE",
+          "start": 40.935,
+          "revision": 3,
+          "end": 41.994,
+          "ok": true
+        },
+        {
+          "stage": "RETREAT",
+          "start": 41.994,
+          "revision": 4,
+          "end": 52.902,
+          "ok": true
+        },
+        {
+          "stage": "VERIFY",
+          "start": 52.902,
+          "revision": 4,
+          "end": 55.231,
+          "ok": true
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "CLOSE": {
+        "width_mm": 59.99906163048553,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 21.825,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.05998792759969847,
+          "uuid": "ad7d9b17a6b842c0a61275e9ebad7956"
+        }
+      },
+      "RELEASE": {
+        "width_mm": 75.99999866990333,
+        "bits": 4,
+        "last_step": {
+          "target": 0.038,
+          "stamp": 41.529,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.07587959140845693,
+          "uuid": "2d3006a3a4dc468bae857c43014b65e2"
+        }
+      },
+      "path": "data/runs/task12/five-4583f5b8c7/2",
+      "scene_trusted": true,
+      "evidence_sha256": {
+        "online.json": "1224ab1a1651a00b17b18a95682cb9e6372f838f591168700746c8a8c758e79a",
+        "scene.json": "98cca0e42254fdde0b479d5b8f2714810f8d044cbb9f5661dbcf04411fb4869c",
+        "physics.json.gz": "a69b80c1a70e709ea7053dda549111ab6dca4384a4f60e15ad172a9cff084482"
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 21.288
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 22.287
+        },
+        {
+          "event": "release",
+          "phase": "world",
+          "revision": 4,
+          "stamp": 41.994
+        }
+      ]
+    },
+    {
+      "configuration": "0b9574de10d59099309ca76dd04516cef598b9278264f5f1e74adf4f65a0fae7",
+      "round": 3,
+      "accepted": true,
+      "run_id": "bd3626dde57b41a89a2799364e4523d3",
+      "case": "five",
+      "domain": 223,
+      "partition": "pick_35493328f4294db8aa059a8e3b9e2c42",
+      "online": "RELEASED_PENDING_EVALUATION",
+      "stage": "VERIFY",
+      "reason": "",
+      "physical": "PASS",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true,
+        "lift": true,
+        "carry": true,
+        "inside": true,
+        "settled": true
+      },
+      "frames": 2717,
+      "gap_s": 0.018000000000000682,
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 74.99995096529477,
+      "final_xyz": [
+        -0.15423962942390643,
+        -0.32502661037115377,
+        0.204999823067945
+      ],
+      "slip_mm": 0.02663078829466847,
+      "slip_deg": 1.7075472925031877e-06,
+      "contact_pairs": [
+        "bottom_collision",
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "lift_mm": 39.999523976370796,
+      "clearance_mm": 12.99990814627558,
+      "hold_s": 1.0539999999999985,
+      "stable_s": 2.3459999999999965,
+      "placement_mm": 0.7608360901973324,
+      "margin_mm": 30.02660740280759,
+      "max_m_s": 0.0,
+      "max_rad_s": 0.0,
+      "elapsed_s": 45.815000000000005,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 7.328,
+          "start": 5.821
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 7.328,
+          "revision": 1,
+          "end": 15.519,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 15.519,
+          "revision": 1,
+          "end": 20.516,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 20.516,
+          "revision": 1,
+          "end": 21.526,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 21.526,
+          "revision": 3,
+          "end": 26.305,
+          "ok": true
+        },
+        {
+          "stage": "TRANSFER",
+          "start": 26.305,
+          "revision": 3,
+          "end": 34.461,
+          "ok": true
+        },
+        {
+          "stage": "LOWER",
+          "start": 34.461,
+          "revision": 3,
+          "end": 39.258,
+          "ok": true
+        },
+        {
+          "stage": "RELEASE",
+          "start": 39.258,
+          "revision": 3,
+          "end": 40.32,
+          "ok": true
+        },
+        {
+          "stage": "RETREAT",
+          "start": 40.32,
+          "revision": 4,
+          "end": 49.307,
+          "ok": true
+        },
+        {
+          "stage": "VERIFY",
+          "start": 49.307,
+          "revision": 4,
+          "end": 51.636,
+          "ok": true
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "CLOSE": {
+        "width_mm": 59.99904454683388,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 21.066,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.059987501689096015,
+          "uuid": "544b58f7e5264dbfa7d1692c1968618c"
+        }
+      },
+      "RELEASE": {
+        "width_mm": 75.9999980998765,
+        "bits": 4,
+        "last_step": {
+          "target": 0.038,
+          "stamp": 39.858,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.07582802434610614,
+          "uuid": "a363fb67b48a4bc598c89636b342c7ee"
+        }
+      },
+      "path": "data/runs/task12/five-4583f5b8c7/3",
+      "scene_trusted": true,
+      "evidence_sha256": {
+        "online.json": "2de2311fae9333743a7a342737e107a9ccad22c700df545fc27b634d2ad5490a",
+        "scene.json": "044b52fee3715576ed9c8ac2169dcf797cc5e63000cbf2c9bf46f5d392078454",
+        "physics.json.gz": "e8a366a0f8ff5a9671d7b1c4baf79ba8193fc2837fa3a48857632a87d6ab2a34"
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 20.529
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 21.526
+        },
+        {
+          "event": "release",
+          "phase": "world",
+          "revision": 4,
+          "stamp": 40.32
+        }
+      ]
+    },
+    {
+      "configuration": "0b9574de10d59099309ca76dd04516cef598b9278264f5f1e74adf4f65a0fae7",
+      "round": 4,
+      "accepted": true,
+      "run_id": "8b4aa39a394b45f58c1309adbd92747c",
+      "case": "five",
+      "domain": 224,
+      "partition": "pick_b0dc47c71b334d92895308e08b465d19",
+      "online": "RELEASED_PENDING_EVALUATION",
+      "stage": "VERIFY",
+      "reason": "",
+      "physical": "PASS",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true,
+        "lift": true,
+        "carry": true,
+        "inside": true,
+        "settled": true
+      },
+      "frames": 2720,
+      "gap_s": 0.018000000000000682,
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 74.99995274978124,
+      "final_xyz": [
+        -0.1542396246533894,
+        -0.3250266103319942,
+        0.20499982307319067
+      ],
+      "slip_mm": 0.02663063390738302,
+      "slip_deg": 2.4148365394514667e-06,
+      "contact_pairs": [
+        "bottom_collision",
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "lift_mm": 39.99956383296713,
+      "clearance_mm": 12.99991029209252,
+      "hold_s": 1.0410000000000004,
+      "stable_s": 2.365000000000002,
+      "placement_mm": 0.7608408564247457,
+      "margin_mm": 30.026607363381032,
+      "max_m_s": 0.0,
+      "max_rad_s": 0.0,
+      "elapsed_s": 45.875,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 6.578,
+          "start": 5.219
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 6.578,
+          "revision": 1,
+          "end": 15.06,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 15.06,
+          "revision": 1,
+          "end": 20.06,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 20.06,
+          "revision": 1,
+          "end": 21.126,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 21.126,
+          "revision": 3,
+          "end": 25.576,
+          "ok": true
+        },
+        {
+          "stage": "TRANSFER",
+          "start": 25.576,
+          "revision": 3,
+          "end": 34.025,
+          "ok": true
+        },
+        {
+          "stage": "LOWER",
+          "start": 34.025,
+          "revision": 3,
+          "end": 38.767,
+          "ok": true
+        },
+        {
+          "stage": "RELEASE",
+          "start": 38.767,
+          "revision": 3,
+          "end": 39.831,
+          "ok": true
+        },
+        {
+          "stage": "RETREAT",
+          "start": 39.831,
+          "revision": 4,
+          "end": 48.765,
+          "ok": true
+        },
+        {
+          "stage": "VERIFY",
+          "start": 48.765,
+          "revision": 4,
+          "end": 51.094,
+          "ok": true
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "CLOSE": {
+        "width_mm": 59.99900990805243,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 20.66,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.05998663811346631,
+          "uuid": "fd55721294fc4fe69a5fbe7bb7b04432"
+        }
+      },
+      "RELEASE": {
+        "width_mm": 75.99999810258385,
+        "bits": 4,
+        "last_step": {
+          "target": 0.038,
+          "stamp": 39.366,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.0752892194774768,
+          "uuid": "fba71c18f27945e08e460adefbe97772"
+        }
+      },
+      "path": "data/runs/task12/five-4583f5b8c7/4",
+      "scene_trusted": true,
+      "evidence_sha256": {
+        "online.json": "9bf51038eea104e1bbe7b5156bf8c17527d9d2d088952514dd0474e312f7287c",
+        "scene.json": "8b831083c4052f9d696615bc2b6309398ae1d34812aedb534502309802c1207c",
+        "physics.json.gz": "c036c6c93e6cfcf1d7735711f2c064709a0b890209d9e3da6586f17efa297583"
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 20.071
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 21.126
+        },
+        {
+          "event": "release",
+          "phase": "world",
+          "revision": 4,
+          "stamp": 39.831
+        }
+      ]
+    },
+    {
+      "configuration": "0b9574de10d59099309ca76dd04516cef598b9278264f5f1e74adf4f65a0fae7",
+      "round": 5,
+      "accepted": true,
+      "run_id": "6618481d7a9d47b7b623e85bc031d196",
+      "case": "five",
+      "domain": 225,
+      "partition": "pick_becfadb9afca494382dca8b03b1e9547",
+      "online": "RELEASED_PENDING_EVALUATION",
+      "stage": "VERIFY",
+      "reason": "",
+      "physical": "PASS",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true,
+        "lift": true,
+        "carry": true,
+        "inside": true,
+        "settled": true
+      },
+      "frames": 2724,
+      "gap_s": 0.018000000000000682,
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 74.99996202761733,
+      "final_xyz": [
+        -0.15423962526194243,
+        -0.32502661032778235,
+        0.20499982308567025
+      ],
+      "slip_mm": 0.026630393912014345,
+      "slip_deg": 1.7075472925031877e-06,
+      "contact_pairs": [
+        "bottom_collision",
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "lift_mm": 39.999563832966686,
+      "clearance_mm": 12.999917801174126,
+      "hold_s": 1.0380000000000003,
+      "stable_s": 2.344000000000001,
+      "placement_mm": 0.7608402480938283,
+      "margin_mm": 30.026607358524547,
+      "max_m_s": 0.0,
+      "max_rad_s": 0.0,
+      "elapsed_s": 45.952,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 7.145,
+          "start": 5.796
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 7.145,
+          "revision": 1,
+          "end": 15.933,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 15.933,
+          "revision": 1,
+          "end": 20.933,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 20.933,
+          "revision": 1,
+          "end": 21.991,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 21.991,
+          "revision": 3,
+          "end": 26.446,
+          "ok": true
+        },
+        {
+          "stage": "TRANSFER",
+          "start": 26.446,
+          "revision": 3,
+          "end": 34.633,
+          "ok": true
+        },
+        {
+          "stage": "LOWER",
+          "start": 34.633,
+          "revision": 3,
+          "end": 39.429,
+          "ok": true
+        },
+        {
+          "stage": "RELEASE",
+          "start": 39.429,
+          "revision": 3,
+          "end": 40.491,
+          "ok": true
+        },
+        {
+          "stage": "RETREAT",
+          "start": 40.491,
+          "revision": 4,
+          "end": 49.422,
+          "ok": true
+        },
+        {
+          "stage": "VERIFY",
+          "start": 49.422,
+          "revision": 4,
+          "end": 51.748,
+          "ok": true
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "CLOSE": {
+        "width_mm": 59.998955249106714,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 21.528,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.05998527541736491,
+          "uuid": "b5c76892d252422f881909d421350eb1"
+        }
+      },
+      "RELEASE": {
+        "width_mm": 75.99999809987764,
+        "bits": 4,
+        "last_step": {
+          "target": 0.038,
+          "stamp": 40.029,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.07582802444544906,
+          "uuid": "7b91a2df32844eaf9dc11ac05480bbf5"
+        }
+      },
+      "path": "data/runs/task12/five-4583f5b8c7/5",
+      "scene_trusted": true,
+      "evidence_sha256": {
+        "online.json": "8e7f1746e499440140b6af885dd74129802225a2710c6b956a6ad935e6546c88",
+        "scene.json": "a8ff462dff32c8717e4cb203c037c71721b6b7cc9e438154629919bfb6868b97",
+        "physics.json.gz": "8a2312de2a656ee744537dbe5892e26929a28427b3993514ec6a0af0a8b9abd9"
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 20.943
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 21.991
+        },
+        {
+          "event": "release",
+          "phase": "world",
+          "revision": 4,
+          "stamp": 40.491
+        }
+      ]
+    },
+    {
+      "configuration": "d43fcbd3ab7c73fcaa2f148e1195b148efc553011db0b6bb9703536a089688e3",
+      "round": 1,
+      "accepted": false,
+      "run_id": "5d29f12dd1a44c5b857227018be8ebf5",
+      "case": "revoke",
+      "domain": 223,
+      "partition": "pick_d8c4b8c6c034413f89204db7f82900a0",
+      "online": "FAILED",
+      "stage": "TEST_LIFT",
+      "reason": "DISABLED",
+      "physical": "UNCONFIRMED",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true
+      },
+      "frames": 1223,
+      "gap_s": 0.018000000000000682,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 10.92217845179791,
+      "final_xyz": [
+        0.03993698644841862,
+        -0.3150012079800331,
+        0.2056774479232095
+      ],
+      "slip_mm": 0.0004094420731344619,
+      "slip_deg": 1.7075472925031877e-06,
+      "contact_pairs": [
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "passive_s": 1.240000000000002,
+      "passive_drop_mm": 0.0,
+      "passive_contact": true,
+      "control_ok": true,
+      "path": "data/runs/task12/revoke-99fd365087/1",
+      "elapsed_s": 20.339000000000002,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 7.921,
+          "start": 6.261
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 7.921,
+          "revision": 1,
+          "end": 17.093,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 17.093,
+          "revision": 1,
+          "end": 23.695,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 23.695,
+          "revision": 1,
+          "end": 24.711,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 24.711,
+          "revision": 3,
+          "ok": false,
+          "end": 26.6
+        }
+      ],
+      "stopped": true,
+      "phase": "attached",
+      "possible_load": true,
+      "scene_trusted": false,
+      "evidence_sha256": {
+        "online.json": "e060afea1cb2c30d9f3046a02706b8e07bdb187737fe02039bd7f13dddc07076",
+        "scene.json": "d62b292d0a39bee3ac0134e51f6eef597b7ef4a529412a7458719cd579a7aadd",
+        "physics.json.gz": "e11cd16b977f923235368995504f9a8a16710a9206dcce9ddae24284c386f4db"
+      },
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "CLOSE": {
+        "width_mm": 59.998827983384814,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 24.292,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.0599837686470049,
+          "uuid": "ac1f6c4b0c4c437aa4deb8c5cb3df00e"
+        }
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 23.708
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 24.711
+        }
+      ],
+      "stop": {
+        "plan_id": "5f12fb89d60f4fa69ec4325e5f6d6609",
+        "revision": 3,
+        "check": {
+          "gap_m": 0.0004991473119651182,
+          "nearest": [
+            "workbench",
+            "cube"
+          ],
+          "gap_index": 11,
+          "gap_time_s": 0.055,
+          "count": 573,
+          "step_s": 0.005,
+          "max_step_rad": 0.0005953734472299299
+        },
+        "identical": true,
+        "start_s": 25.078,
+        "controller_status": 5,
+        "controller_code": 0,
+        "controller_message": "",
+        "controller_id": "513d69f28c01434b97a42615048a494f",
+        "first_cause": "DISABLED",
+        "stop_wall_s": 0.3978833119999763,
+        "detail": "DISABLED max_error_rad=0.110899 stable_s=0.280 child_samples=23"
+      }
+    },
+    {
+      "configuration": "0b9574de10d59099309ca76dd04516cef598b9278264f5f1e74adf4f65a0fae7",
+      "round": 1,
+      "accepted": true,
+      "run_id": "40127960c21f418fae472c649802df6f",
+      "case": "steps",
+      "domain": 226,
+      "partition": "pick_742fcbe58321444f9992f1e88ae61cf0",
+      "online": "RELEASED_PENDING_EVALUATION",
+      "stage": "VERIFY",
+      "reason": "",
+      "physical": "PASS",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true,
+        "lift": true,
+        "carry": true,
+        "inside": true,
+        "settled": true
+      },
+      "frames": 2621,
+      "gap_s": 0.018000000000000682,
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 74.9999612476899,
+      "final_xyz": [
+        -0.15423962751091577,
+        -0.325026610334338,
+        0.20499982310460532
+      ],
+      "slip_mm": 0.026629930692180653,
+      "slip_deg": 1.7075472925031877e-06,
+      "contact_pairs": [
+        "bottom_collision",
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "lift_mm": 39.99956383276054,
+      "clearance_mm": 12.999929590734233,
+      "hold_s": 1.0549999999999997,
+      "stable_s": 2.3299999999999983,
+      "placement_mm": 0.7608380007213773,
+      "margin_mm": 30.026607364140673,
+      "max_m_s": 0.0,
+      "max_rad_s": 0.0,
+      "elapsed_s": 44.187000000000005,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 8.013,
+          "start": 6.69
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 8.013,
+          "revision": 1,
+          "end": 16.165,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 16.17,
+          "revision": 1,
+          "end": 20.786,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 20.793,
+          "revision": 1,
+          "end": 21.774,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 21.781,
+          "revision": 3,
+          "end": 26.275,
+          "ok": true
+        },
+        {
+          "stage": "TRANSFER",
+          "start": 26.282,
+          "revision": 3,
+          "end": 34.088,
+          "ok": true
+        },
+        {
+          "stage": "LOWER",
+          "start": 34.1,
+          "revision": 3,
+          "end": 38.875,
+          "ok": true
+        },
+        {
+          "stage": "RELEASE",
+          "start": 38.887,
+          "revision": 3,
+          "end": 39.939,
+          "ok": true
+        },
+        {
+          "stage": "RETREAT",
+          "start": 39.95,
+          "revision": 4,
+          "end": 48.553,
+          "ok": true
+        },
+        {
+          "stage": "VERIFY",
+          "start": 48.563,
+          "revision": 4,
+          "end": 50.877,
+          "ok": true
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "CLOSE": {
+        "width_mm": 59.99872480085981,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 21.336,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.061374136946145214,
+          "uuid": "1f1cd26c20c741a2a7f61ac30554af04"
+        }
+      },
+      "RELEASE": {
+        "width_mm": 75.99999866991391,
+        "bits": 4,
+        "last_step": {
+          "target": 0.038,
+          "stamp": 39.475,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.07587959235709446,
+          "uuid": "f1cd8c4b43f34ae0b900adadf6701a96"
+        }
+      },
+      "path": "data/runs/task12/steps-5152aaf3f3/1",
+      "scene_trusted": true,
+      "evidence_sha256": {
+        "online.json": "7be94cb003e28a26e433b162df1a0fb02e199b562ed16d3f686d2a5b3d2832e9",
+        "scene.json": "c94cf85e702a4dd506725e910143f7e3840f8636bfdc7c1afadd8773aed5dee1",
+        "physics.json.gz": "83c7de4d8683e1ab1799c8500e94224a365d1ec89d1d2485ded6a4e844a66b12"
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 20.803
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 21.774
+        },
+        {
+          "event": "release",
+          "phase": "world",
+          "revision": 4,
+          "stamp": 39.939
+        }
+      ]
+    },
+    {
+      "configuration": "de558162aafa02d3655554be7ac46ff9eba28525aa8ead311fa241b4440f19c1",
+      "round": 1,
+      "accepted": true,
+      "run_id": "3a780e8b8c3b42febacc53821b3c58a4",
+      "case": "trial",
+      "domain": 221,
+      "partition": "pick_ec89aeab757b4fa3b36669df80d8ebb3",
+      "online": "RELEASED_PENDING_EVALUATION",
+      "stage": "VERIFY",
+      "reason": "",
+      "physical": "PASS",
+      "checks": {
+        "coverage": true,
+        "base": true,
+        "start": true,
+        "tracking": true,
+        "contacts": true,
+        "lift": true,
+        "carry": true,
+        "inside": true,
+        "settled": true
+      },
+      "frames": 2859,
+      "gap_s": 0.018000000000000682,
+      "start": [
+        0.04,
+        -0.315,
+        0.1949992209760127
+      ],
+      "base_drift_mm": 0.0,
+      "initial_speed": 0.0,
+      "initial_bottom_mm": -0.000779023987318439,
+      "peak_mm": 74.99992430063257,
+      "final_xyz": [
+        -0.1542396825044904,
+        -0.32502661040497444,
+        0.2049998229599136
+      ],
+      "slip_mm": 0.026631181951301465,
+      "slip_deg": 2.4148365394514667e-06,
+      "contact_pairs": [
+        "bottom_collision",
+        "left_finger_link_collision",
+        "right_finger_link_collision",
+        "top_collision"
+      ],
+      "lift_mm": 39.99956382605638,
+      "clearance_mm": 12.999894555462992,
+      "hold_s": 1.0489999999999995,
+      "stable_s": 2.3840000000000003,
+      "placement_mm": 0.7607830433008268,
+      "margin_mm": 30.026607442109484,
+      "max_m_s": 0.0,
+      "max_rad_s": 0.0,
+      "path": "data/runs/task12/trial-c448db8acd/1",
+      "elapsed_s": 47.299,
+      "stages": [
+        {
+          "stage": "CHECK",
+          "end": 8.32,
+          "start": 6.943
+        },
+        {
+          "stage": "PRE_GRASP",
+          "start": 8.32,
+          "revision": 1,
+          "end": 16.633,
+          "ok": true
+        },
+        {
+          "stage": "APPROACH",
+          "start": 16.633,
+          "revision": 1,
+          "end": 21.376,
+          "ok": true
+        },
+        {
+          "stage": "CLOSE",
+          "start": 21.376,
+          "revision": 1,
+          "end": 22.401,
+          "ok": true
+        },
+        {
+          "stage": "TEST_LIFT",
+          "start": 22.401,
+          "revision": 3,
+          "end": 27.49,
+          "ok": true
+        },
+        {
+          "stage": "TRANSFER",
+          "start": 27.49,
+          "revision": 3,
+          "end": 35.701,
+          "ok": true
+        },
+        {
+          "stage": "LOWER",
+          "start": 35.701,
+          "revision": 3,
+          "end": 41.947,
+          "ok": true
+        },
+        {
+          "stage": "RELEASE",
+          "start": 41.947,
+          "revision": 3,
+          "end": 42.958,
+          "ok": true
+        },
+        {
+          "stage": "RETREAT",
+          "start": 42.958,
+          "revision": 4,
+          "end": 51.939,
+          "ok": true
+        },
+        {
+          "stage": "VERIFY",
+          "start": 51.939,
+          "revision": 4,
+          "end": 54.242,
+          "ok": true
+        }
+      ],
+      "stopped": true,
+      "phase": "world",
+      "possible_load": false,
+      "scene_trusted": true,
+      "evidence_sha256": {
+        "online.json": "8268fa3ad0a9669a44555407031ad721b3a244a5366f4576695703c9dc822406",
+        "scene.json": "72d2e6a15e9019bc862848774f4fe7dacc0dc49cb750ad5248bbeec9a00d0b64",
+        "replay.log": "032d5bac52901119b861a56a5f7dd2b2ea410321216f6ea60cf479c0cea5a690",
+        "physics.json.gz": "900a32727073c50b321fc2a9993bc722163be7458bcc0bc14f2d248d3afe412d"
+      },
+      "start_angle_rad": 0.0,
+      "initial_rad_s": 0.0,
+      "CLOSE": {
+        "width_mm": 59.99882798431046,
+        "bits": 3,
+        "last_step": {
+          "target": 0.0297,
+          "stamp": 21.976,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.059986638130536514,
+          "uuid": "f94d3e864bc944ca90ae04a088f70e0d"
+        }
+      },
+      "RELEASE": {
+        "width_mm": 75.99999805520876,
+        "bits": 4,
+        "last_step": {
+          "target": 0.038,
+          "stamp": 42.491,
+          "status": 4,
+          "reached": true,
+          "stalled": false,
+          "width": 0.07582397991890766,
+          "uuid": "fbb438163d724123841119f9ab415bc0"
+        }
+      },
+      "transitions": [
+        {
+          "event": "allow",
+          "phase": "touch",
+          "revision": 2,
+          "stamp": 21.394
+        },
+        {
+          "event": "attach",
+          "phase": "attached",
+          "revision": 3,
+          "stamp": 22.401
+        },
+        {
+          "event": "release",
+          "phase": "world",
+          "revision": 4,
+          "stamp": 42.958
+        }
+      ],
+      "replay": [
+        "received {'/clock': 50473, '/tf': 3513, '/joint_states': 5046, '/odom': 2523, '/robot_description': 1, '/tf_static': 1} unique_clock True",
+        "PASS 全部观测计数、白名单摘要与晚加入 TF"
+      ]
+    }
+  ],
+  "debug": [
+    {
+      "path": "data/runs/task12/debug/CLOSE.json",
+      "physical": "NOT RUN",
+      "run_id": "ce5fb0aba0cf48db8df651564a8e0dfd",
+      "status": "FAILED",
+      "stage": "TEST_LIFT",
+      "reason": "lift PATH_COLLISION {'gap_m': 0.006499147263280787, 'nearest': ('workbench', 'left_finger_link'), 'gap_index': 7, 'index': 89, 'pairs': [('base_link', 'cube')], 'time_s': 0.8855932200000001, 'q': [-1.2633988536720726, 0.6605962171047246, -0.2667560462619877, 1.1133582425408174e-15, 1.17695615596269, 0.3073974731228223], 'gap_time_s': 0.07, 'count': 287, 'step_s': 0.01, 'max_step_rad': 0.0011907105136299556}",
+      "stopped": true,
+      "possible_load": true,
+      "phase": "attached"
+    },
+    {
+      "path": "data/runs/task12/debug/online.json",
+      "physical": "NOT RUN",
+      "run_id": "b45d6f5bdf2248a0ac44915920cc608b",
+      "status": "RELEASED_PENDING_EVALUATION",
+      "stage": "VERIFY",
+      "reason": "",
+      "stopped": true,
+      "possible_load": false,
+      "phase": "world"
+    }
+  ]
+}

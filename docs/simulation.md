@@ -1,5 +1,7 @@
 # Task 04 · Gazebo Harmonic 被动仿真
 
+> [Task 12 侧桌](pick_and_place.md)由 bringup 显式传入 `pick_layout:=cube` 或 `empty`，只在启动前修改临时世界副本。默认 `off` 保持原布局。
+
 > `manipulation_lab` 已在桌面左侧增加五个独立碰撞体组成的开口托盘。要让规划器也看到这些物体，请用[受管实验室](planning_scene.md)执行显式同步。默认被动仿真不启动 MoveIt。
 
 

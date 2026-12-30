@@ -47,20 +47,26 @@ def request_scene() -> GetPlanningScene.Request:
     return GetPlanningScene.Request(components=c(components=flags))
 
 
-def scene_signature(scene, state, lab=False) -> PlanningScene:
+def scene_signature(scene, state, lab=False, payload=None) -> PlanningScene:
     # 逐关节核对 move_group 内部状态。碰撞矩阵、几何和附着物在执行前必须保持一致。
     msg = scene.robot_state.joint_state
     current = dict(zip(msg.name, msg.position, strict=True))
     if scene.robot_model_name != 'embodied_bot' or msg.header.frame_id != 'base_footprint':
         raise ValueError('WRONG_ROBOT_MODEL')
     if (not lab and scene.world.collision_objects) or scene.world.octomap.octomap.data or (
-            scene.robot_state.attached_collision_objects):
+            scene.robot_state.attached_collision_objects and payload is None):
         raise ValueError('UNSUPPORTED_SCENE')
     matrix = scene.allowed_collision_matrix
     allowed = {frozenset((a, b)) for a, row in zip(matrix.entry_names, matrix.entry_values, strict=True)
                for b, enabled in zip(matrix.entry_names, row.enabled, strict=True) if enabled}
+    expected = CONTACTS
+    if payload:
+        from .payload import TOUCH
+        payload.verify(payload.phase, scene)
+        if payload.phase == 'touch':
+            expected = CONTACTS | {frozenset(('cube', k)) for k in TOUCH}
     if (len(set(matrix.entry_names)) != len(matrix.entry_names)
-            or matrix.default_entry_names or allowed != CONTACTS or
+            or matrix.default_entry_names or allowed != expected or
             any(x.scale != 1. for x in scene.link_scale) or any(x.padding for x in scene.link_padding)):
         raise ValueError('COLLISION_POLICY_CHANGED')
     if set(current) != set(JOINTS) or len(msg.name) != len(JOINTS):
@@ -140,7 +146,8 @@ class Planner:
     def signature(self, msg, state, syncing=False):
         if self.lab and not syncing:
             self.lab.verify(msg)
-        return scene_signature(msg, state, self.lab is not None)
+        payload = self.lab.pick.payload if self.lab and self.lab.pick else None
+        return scene_signature(msg, state, self.lab is not None, payload)
 
     def check_one(self, msg: PlanningScene, q: dict) -> None:
         self.copy.apply(msg)
@@ -191,7 +198,7 @@ class Planner:
             self.tf.clear()
 
     def reserve(self, request):
-        if self.busy or self.api.task or self.api.closing:
+        if self.busy or self.api.task or self.api.closing or (self.lab and self.lab.pick):
             return GoalResponse.REJECT
         self.busy = True
         self.cause = ''

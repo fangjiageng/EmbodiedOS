@@ -16,6 +16,9 @@ from .system_health_monitor import seconds
 
 
 class PresetTask:
+    # 内部阶段复用同一执行器的下游生命周期，由任务收集结果，无额外上游 Action。
+    internal = False
+
     def __init__(self, api, name: str):
         self.api = api
         self.client = api.arm
@@ -39,7 +42,8 @@ class PresetTask:
         self.progress = 0.
 
     def log(self, text: str) -> None:
-        uid = bytes(self.parent.goal_id.uuid).hex() if self.parent else 'reserved'
+        uid = (self.internal if self.internal else
+               bytes(self.parent.goal_id.uuid).hex() if self.parent else 'reserved')
         self.api.get_logger().info(f'{uid} {self.name} {text}')
 
     def interrupt(self, reason: str) -> None:
@@ -163,7 +167,8 @@ class PresetTask:
         if self.duration and not self.cause:
             estimate = (seconds(state.header.stamp) - self.began) / self.duration
             self.progress = max(0., min(0.99, estimate))
-        self.publish_feedback(success)
+        if not self.internal:
+            self.publish_feedback(success)
         self.last_stage, self.last_feedback = self.stage, wall
 
     def publish_feedback(self, success: bool) -> None:
@@ -178,7 +183,9 @@ class PresetTask:
         if self.done.done():
             return
         success = code == 'OK'
-        if self.parent.is_cancel_requested:
+        if self.internal:
+            pass
+        elif self.parent.is_cancel_requested:
             self.parent.canceled()
         elif success:
             self.parent.succeed()
@@ -198,7 +205,7 @@ class PresetTask:
 
     def step(self, wall: float, state: RobotState, fault: str) -> bool:
         """返回 True 才能释放槽位。已给上游返回超时时仍可保留清理职责。"""
-        if self.parent is None:
+        if self.parent is None and not self.internal:
             return False
         if fault or not self.api.enabled:
             self.interrupt(fault or 'DISABLED')

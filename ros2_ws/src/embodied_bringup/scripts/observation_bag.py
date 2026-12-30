@@ -146,7 +146,7 @@ def play(node, path: Path, rate: float) -> None:
     def receive(topic, msg):
         counts[topic] += 1
         if hasattr(msg, 'header'):
-            if topic == '/scan':
+            if topic == '/scan' or ('/scan' not in TOPICS and topic == '/odom'):
                 scan_times.append(msg.header.stamp)
             samples[topic, signature(topic, msg)] -= 1
             stamp = msg.header.stamp
@@ -207,16 +207,21 @@ def play(node, path: Path, rate: float) -> None:
     if counts != expected:
         raise RuntimeError(f'接收数量不一致，缺少 {expected - counts}，额外 {counts - expected}，可降低速率复查')
 
-    print("PASS 全部观测计数、七路摘要与晚加入 TF")
+    print("PASS 全部观测计数、白名单摘要与晚加入 TF")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument('--arm-only', action='store_true', help='仅回放基础机器人观测，无渲染传感器')
     parser.add_argument('operation', choices=['record', 'play'])
     parser.add_argument('path', type=Path)
     parser.add_argument('--seconds', type=float, default=120.)
     parser.add_argument('--rate', type=float, default=.5)
     args = parser.parse_args()
+    if args.arm_only:
+        for topic in tuple(TOPICS):
+            if topic.startswith(('/camera/', '/scan', '/imu/')):
+                del TOPICS[topic]
     if not (0 < args.seconds <= 300 and .1 <= args.rate <= 2):
         parser.error('seconds 取 (0,300]，rate 取 [0.1,2]')
     if not os.getenv('ROS_DOMAIN_ID') or int(os.environ['ROS_DOMAIN_ID']) == 0:

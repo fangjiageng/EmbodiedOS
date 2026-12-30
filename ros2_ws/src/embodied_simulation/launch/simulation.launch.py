@@ -16,6 +16,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 import xacro
+import yaml
 
 
 WORLDS = ['empty_world', 'indoor_room', 'manipulation_lab']
@@ -29,6 +30,38 @@ def on_exit(event, context):
     if event.returncode != 0:
         raise RuntimeError(f'{event.process_name} exited with code {event.returncode}')
     return [Shutdown(reason=f'{event.process_name} closed')]
+
+
+def pick_layout(scene, config, empty):
+    """在创建世界前重排原有模型。空抓仅省去物理方块，控制端使用同一名义输入。"""
+    def model(name):
+        return scene.find(f"model[@name='{name}']")
+
+    def pose(tag, xyz):
+        tag.find('pose').text = ' '.join(map(str, xyz)) + ' 0 0 0'
+
+    height = config['surface']
+    for link in model('workbench').findall('link'):
+        # 将桌子长边转到机器人右侧，桌板边缘 y=-0.245，轮胎外缘 y=-0.2325。
+        x, y = map(float, link.findtext('pose').split()[:2])
+        top = link.get('name') == 'top'
+        pose(link, [y, -0.515+x-.65, height-.025 if top else (height-.05)/2])
+        for size in link.findall('*/geometry/box/size'):
+            size.text = '1.10 0.54 0.05' if top else f'0.06 0.06 {height-.05}'
+    pose(model('tray'), config['tray'])
+    pose(model('cylinder'), [.35, -.58, height+.075])
+    start = config['start']
+    pose(model('cube'), [*start[:2], start[2]+.005])
+    # 接触反馈仅描述物体对，任务节点不读取接触点世界坐标。
+    for name in ('tray', 'workbench', 'cube'):
+        for link in model(name).findall('link'):
+            if name == 'workbench' and link.get('name') != 'top':
+                continue
+            sensor = ET.SubElement(link, 'sensor', name='touch', type='contact')
+            ET.SubElement(ET.SubElement(sensor, 'contact'), 'collision').text = (
+                link.find('collision').get('name'))
+    if empty:
+        scene.remove(model('cube'))
 
 
 def start(context):
@@ -62,6 +95,13 @@ def start(context):
     sensors = arg('use_sensors') == 'true'
     extra = []
     options = []
+    pick = arg('pick_layout')
+    if pick != 'off':
+        if world != 'manipulation_lab' or not controlled or arg('arm_lab') != 'true':
+            raise ValueError('pick_layout 需要受控实验室')
+        pick_layout(scene, yaml.safe_load((share/'config/pick.yaml').read_text()), pick == 'empty')
+        ET.SubElement(scene, "plugin", name="embodied::PickContacts",
+                      filename=get_package_prefix("embodied_simulation")+"/lib/libpick_contacts.so")
     if sensors:
         # 在选中的世界副本里各加载一次系统。关闭时保持原世界和无渲染开销。
         for name in ('Sensors', 'Imu'):
@@ -69,6 +109,7 @@ def start(context):
                                    filename=f'gz-sim-{name.lower()}-system')
             if name == 'Sensors':
                 ET.SubElement(plugin, 'render_engine').text = 'ogre2'
+    if sensors or pick != 'off':
         tmp = TemporaryDirectory(prefix='embodied_world_')
         path = Path(tmp.name) / path.name
         root = ET.Element('sdf', version='1.11')
@@ -76,12 +117,21 @@ def start(context):
         ET.ElementTree(root).write(path)
         extra.append(RegisterEventHandler(OnShutdown(on_shutdown=[
             OpaqueFunction(function=lambda context: tmp.cleanup())])))
+    if sensors:
         if arg('headless_rendering') == 'true':
             options.append('--headless-rendering')
         width, height = arg('resolution').split('x')
         mappings.update(sensor_file=str(share / 'config/sensors.xacro'),
                         image_width=width, image_height=height)
     urdf = xacro.process_file(str(model), mappings=mappings).toxml()
+    if pick != 'off':
+        robot = ET.fromstring(urdf)
+        for side in ('left', 'right'):
+            link = side + '_finger_link'
+            gazebo = ET.SubElement(robot, 'gazebo', reference=link)
+            sensor = ET.SubElement(gazebo, 'sensor', type='contact', name='touch')
+            ET.SubElement(ET.SubElement(sensor, 'contact'), 'collision').text = link + '_collision'
+        urdf = ET.tostring(robot, encoding='unicode')
     clock = f'/world/{world}/clock'
     bridge = {}
     if not controlled and arg('bridge_joint_states') == 'true':
@@ -139,6 +189,7 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription([
         DeclareLaunchArgument('resolution', default_value='640x480',
                               choices=['640x480', '320x240']),
+        DeclareLaunchArgument('pick_layout', default_value='off', choices=['off', 'cube', 'empty']),
         DeclareLaunchArgument('world', default_value=WORLDS[0], choices=WORLDS),
         *(DeclareLaunchArgument(key, default_value=value, choices=['true', 'false'])
           for key, value in flags.items()),

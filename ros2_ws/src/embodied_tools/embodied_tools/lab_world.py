@@ -30,13 +30,19 @@ def check_pose(name: str, actual: np.ndarray, expected: np.ndarray) -> None:
 
 
 class World:
-    def __init__(self):
+    def __init__(self, pick=False):
+        self.pick = pick
         self.node = Node()
         self.frames = deque(maxlen=32)
         if not self.node.subscribe(Pose_V, PREFIX+'pose/info', self.receive):
             raise RuntimeError('POSE_SUBSCRIPTION_FAILED')
 
     def receive(self, msg):
+        # 控制通路在接收边界丢弃可动物体位姿。评测器另行订阅原始 Pose_V。
+        if self.pick:
+            for i in reversed(range(len(msg.pose))):
+                if msg.pose[i].name in ('cube', 'cube_body'):
+                    del msg.pose[i]
         self.frames.append((time.monotonic(), msg))
 
     def poses(self, now: float) -> dict:
@@ -67,7 +73,7 @@ class Commands:
             raise ValueError('GAZEBO_REQUEST_FAILED '+service)
         return result
 
-    def read(self) -> dict:
+    def read(self, pick=False) -> dict:
         config = SdfGeneratorConfig()
         config.global_entity_gen_config.expand_include_tags.data = True
         data = self.request('generate_world_sdf', config, StringMsg).data
@@ -78,7 +84,14 @@ class Commands:
         if world is None or world.get('name') != 'manipulation_lab':
             raise ValueError('WRONG_WORLD')
         models = {m.get('name'): m for m in world.findall('model')}
-        if (models.keys()-{BLOCK} != FIXED | {BOT, 'ground'} or
+        if pick:
+            # 两种夹具共用相同名义输入，不使用运行时方块模型的存在性或变换。
+            models.pop('cube', None)
+            for m in list(world.findall('model')):
+                if m.get('name') == 'cube':
+                    world.remove(m)
+        required = FIXED-{'cube'} if pick else FIXED
+        if (models.keys()-{BLOCK} != required | {BOT, 'ground'} or
                 len(models) != len(world.findall('model')) or world.find('include') is not None):
             raise ValueError('UNEXPECTED_GAZEBO_MODELS '+str(sorted(models)))
         if any(models[k].findtext('static') not in ('true', '1')

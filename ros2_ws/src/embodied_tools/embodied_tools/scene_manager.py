@@ -16,6 +16,7 @@ from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.task import Future
 
 from .kinematics import errors
+from .tf_common import parameter
 from .lab_world import Commands, PREFIX, World, collect, planning_object, verify_poses
 from .planned_path import pose_list
 from .scene_geometry import (BLOCK, FRAME, LAYOUTS, difference, index,
@@ -45,7 +46,12 @@ class Manager:
         # 独立回调组允许服务 await 期间继续处理时钟、监控和服务回包。
         self.service = self.api.create_service(ManageScene, '/robot/scene', self.manage,
                                                callback_group=MutuallyExclusiveCallbackGroup())
-        self.world = World()
+        self.pick = None
+        pick_config = parameter(self.api, 'pick_config', '')
+        if pick_config:
+            from .pick_task import Pick
+            self.pick = Pick(self, pick_config)
+        self.world = World(bool(self.pick))
         self.worker = ProcessPoolExecutor(max_workers=1, initializer=isolate_worker,
                                           mp_context=multiprocessing.get_context("spawn"))
         self.revision = 0
@@ -56,9 +62,11 @@ class Manager:
         self.last = 0.
         self.names = set()
         self.owner = None
-        self.warmup = None
+        self.warmup = self.discovery = None
 
     def close(self):
+        if self.pick:
+            self.pick.close()
         self.world.node.unsubscribe(PREFIX+'pose/info')
         self.worker.shutdown(wait=True)
 
@@ -99,6 +107,10 @@ class Manager:
             raise ValueError('SCENE_CHANGED '+str(changes))
 
     def tick(self, wall: float):
+        if self.discovery is not None and not self.discovery.done():
+            self.discovery.set_result(None)
+        if self.pick:
+            self.pick.tick(wall)
         if self.writing or self.expected is None:
             return
         p = self.planner
@@ -146,15 +158,29 @@ class Manager:
 
     async def sync(self, operation):
         p = self.planner
+        # 重启后服务与监视话题的 DDS 发现顺序不固定。仅在已撤权的显式恢复
+        # 请求中等待首次发现。运行中的来源丢失仍立即撤权，多来源仍直接拒绝。
+        if operation == 'sync' and not self.api.enabled and self.expected is None:
+            until = min(p.deadline, time.monotonic()+self.api.discovery_timeout)
+            while (not self.api.get_publishers_info_by_topic('/monitored_planning_scene')
+                   or not p.scene.service_is_ready() or not self.apply.service_is_ready()):
+                if time.monotonic() >= until or p.cause:
+                    raise ValueError(p.cause or 'SCENE_UNAVAILABLE')
+                self.discovery = Future(executor=self.api.executor)
+                await self.discovery
         start, _, _ = p.snapshot()
         owner = self.source()
         if not self.warmup or not self.warmup.done():
             raise ValueError('SCENE_STARTING')
         self.warmup.result()
-        models = await self.physical(Commands.read)
+        models = await self.physical(Commands.read, bool(self.pick))
         old = layout_of(models.get(BLOCK))
         layout = old if operation in ('sync', 'show') else operation
         expected, anchors = collect(models, self.poses())
+        if self.pick:
+            if old != 'clear':
+                raise ValueError('PICK_REQUIRES_CLEAR_LAYOUT')
+            self.pick.nominal(expected)
         current = await self.read()
         actual = index(current.world.collision_objects)
         if operation == 'show':
@@ -232,6 +258,9 @@ class Manager:
     async def manage(self, req: ManageScene.Request, response: ManageScene.Response):
         p = self.planner
         op = req.operation
+        if self.pick and (op not in ('sync', 'show') or self.pick.used):
+            response.detail = 'PICK_LAYOUT_LOCKED'
+            return response
         if (p.busy or self.api.task or self.api.closing or not self.api.sim.lab
                 or op not in (*LAYOUTS, 'show', 'sync')):
             response.detail = 'BUSY_OR_INVALID_LAB_REQUEST'

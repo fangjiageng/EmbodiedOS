@@ -51,8 +51,9 @@ class Payload:
         self.verify('world')
         self.phase, self.reason = 'world', ''
 
-    def verify(self, phase):
-        scene = self.copy.read()
+    def verify(self, phase, scene=None):
+        if scene is None:
+            scene = self.copy.read()
         world = index(scene.world.collision_objects)
         loads = [a for a in scene.robot_state.attached_collision_objects if a.object.id == self.item]
         acm = scene.allowed_collision_matrix
@@ -65,7 +66,7 @@ class Payload:
             if (self.item in world or len(loads) != 1 or loads[0].link_name != LINK or
                     set(loads[0].touch_links) != set(TOUCH)):
                 raise ValueError('ATTACHMENT_OWNER')
-            obj = loads[0].object
+            obj = deepcopy(loads[0].object)
             if obj.header.frame_id != LINK:
                 raise ValueError('ATTACHMENT_FRAME '+obj.header.frame_id)
             # 两个对象都在 L 系，转成相同的局部比较基准，不依赖 XML 形状顺序。

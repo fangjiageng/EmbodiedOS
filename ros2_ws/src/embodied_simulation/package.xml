@@ -10,9 +10,10 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>embodied_control</exec_depend>
   <exec_depend>embodied_description</exec_depend>
-  <exec_depend>gz_sim_vendor</exec_depend>
-  <exec_depend>gz_transport_vendor</exec_depend>
-  <exec_depend>gz_msgs_vendor</exec_depend>
+  <depend>gz_sim_vendor</depend>
+  <depend>gz_plugin_vendor</depend>
+  <depend>gz_transport_vendor</depend>
+  <depend>gz_msgs_vendor</depend>
   <exec_depend>gz_tools_vendor</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
@@ -26,6 +27,7 @@
   <exec_depend>rviz2</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
   <exec_depend>xacro</exec_depend>
 
   <test_depend>embodied_interfaces</test_depend>

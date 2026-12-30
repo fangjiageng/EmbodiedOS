@@ -6,6 +6,8 @@ install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME}
 install(PROGRAMS scripts/observation_bag.py DESTINATION lib/${PROJECT_NAME} RENAME observation_bag)
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(pick test/test_pick.py TIMEOUT 90
+    ENV ROS_AUTOMATIC_DISCOVERY_RANGE=OFF ROS_DOMAIN_ID=100)
   ament_add_pytest_test(planned_path test/test_planned_path.py TIMEOUT 90)
   ament_add_pytest_test(moveit test/test_moveit.py TIMEOUT 330)
   ament_add_pytest_test(scene_geometry test/test_scene_geometry.py TIMEOUT 90
