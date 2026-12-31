@@ -1,5 +1,6 @@
 """离线离散净空检查，只覆盖默认出生点、已命名的路径和固定场景。"""
 from itertools import combinations
+import runpy
 from xml.etree import ElementTree as ET
 
 from ament_index_python.packages import get_package_share_path as share
@@ -101,6 +102,16 @@ def gap(a, b):
 def test_clearance():
     model = robot()
     scene = obstacles()
+    # 同时对标定专用布局的所有靶块取保守包络，保留原实验室的每个障碍物。
+    sim = share('embodied_simulation')
+    world = ET.parse(sim/'worlds/manipulation_lab.sdf').find('world')
+    runpy.run_path(str(sim/'launch/simulation.launch.py'))['calibration_layout'](world)
+    for box in world.findall("model[@name='calibration_board']/link/collision"):
+        pose = np.eye(4)
+        xyz = np.fromstring(box.findtext('pose'), sep=' ')
+        pose[:3, 3] = xyz[:3]
+        pose[:3, :3] = Rotation.from_euler('xyz', xyz[3:]).as_matrix()
+        scene[box.get('name')] = (pose, extents(box.find('geometry')))
     shapes = {link.get('name'): (origin(box), extents(box.find('geometry')))
               for link in model.root.findall('link') for box in link.findall('collision')}
     chain = ['arm_link_' + str(i) for i in range(1, 7)] + ['gripper_link']

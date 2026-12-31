@@ -4,7 +4,19 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.2 · Task 12**。[已知坐标下的物理抓放](docs/pick_and_place.md)使用实验室侧桌、双指接触反馈和真实动态方块。控制节点按阶段规划与执行，独立评测器检查方块是否完整落入托盘并静止。[Task 11](docs/planning_scene.md) 的原始实验室和 [Task 10](docs/moveit2.md) 空场仍可单独启动。
+当前为 **V0.2 · Task 13**。[腕部 RGB-D 相机几何](docs/camera_geometry.md)将同帧像素与深度转换为 `arm_base_link` 下的可见表面点。Gazebo 18 个靶面中心全部通过验证，三维 RMSE 0.605 mm。仅核验仿真标称外参，未独立求解手眼参数。
+
+构建后可直接查询仓库附带的真实冻结帧，不必启动 Gazebo。第三行中的坐标是原始图像列和行。附图、RViz、现场取帧和回放命令见[实验指南](docs/camera_geometry.md)。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+ros2 run embodied_perception camera query data/examples/task13/observe/*.npz 320 260
+```
+
+### Task 12 物理抓放
+
+[已知坐标下的物理抓放](docs/pick_and_place.md)使用实验室侧桌、双指接触反馈和真实动态方块。控制节点按阶段规划与执行，独立评测器检查方块是否完整落入托盘并静止。[Task 11](docs/planning_scene.md) 的原始实验室和 [Task 10](docs/moveit2.md) 空场仍可单独启动。
 
 构建后在仓库根目录执行以下命令。第一条实验只预览，第二条显式启动一次隔离 Gazebo 运动。两条依次运行，各自创建新世界并在结束后退出。默认使用空闲 ROS 域 221 和随机 Gazebo 分区。
 
@@ -29,6 +41,7 @@ ros2_ws/src/
   embodied_simulation/   Gazebo 世界、实体生成、接触采样与传感器桥接
   embodied_core/        C++17 状态快照、关节校验、心跳和 TF 查询
   embodied_tools/       监控、受管执行、抓放阶段、客户端、TF 与运动学
+  embodied_perception/  腕部 RGB-D 同步、冻结点选、基座三维定位与 RViz 标记
   embodied_interfaces/  RobotState、GetRobotStatus、ManageScene、MoveToPreset、SetGripperWidth、PlanArm、ExecutePlan
 .github/workflows/      GitHub Actions
 ```

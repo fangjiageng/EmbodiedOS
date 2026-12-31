@@ -52,6 +52,10 @@ def view(controlled: bool, sensors: bool, lab: bool, moveit: bool) -> list:
              'Topic': {'Value': '/robot/tcp_goal', 'Durability Policy': 'Transient Local'}}])
     if sensors:
         displays.extend(extra['sensors'])
+        if lab:
+            displays.append({'Class': 'rviz_default_plugins/MarkerArray', 'Enabled': True,
+                             'Name': 'RGB-D measurements',
+                             'Topic': {'Value': '/camera/measurements'}})
     if controlled:
         manager['Global Options']['Fixed Frame'] = 'odom'
         displays.extend(extra['controlled'])
@@ -87,7 +91,10 @@ def start(context) -> list:
     pick = arg('pick_layout') != 'off'
     if pick and managed != 'true':
         raise ValueError('pick_layout 仅用于受管 manipulation_lab')
-    lab = 'true' if moveit else arg('arm_lab')
+    if arg('calibration') == 'true' and (moveit or replay or not sensors or not controlled
+                                         or arg('world') != 'manipulation_lab'):
+        raise ValueError('标定布局仅支持独立的受控实验室和 RGB-D')
+    lab = 'true' if moveit or arg('calibration') == 'true' else arg('arm_lab')
     mode = 'controlled' if controlled else 'passive'
     actions = [RegisterEventHandler(OnProcessExit(on_exit=fail_fast)),
                UnsetEnvironmentVariable('ROS_LOCALHOST_ONLY'),
@@ -98,6 +105,7 @@ def start(context) -> list:
                                     'resolution', 'headless_rendering', 'paused')}
         args['arm_lab'] = lab
         args['pick_layout'] = arg('pick_layout')
+        args['calibration'] = arg('calibration')
         actions += [include('embodied_simulation', 'simulation', use_rviz='false', **args),
                     include('embodied_tools', 'monitoring', mode=mode, use_sensors=arg('use_sensors')),
                     include('embodied_tools', 'robot_api', mode=mode, arm_lab=lab,
@@ -117,8 +125,8 @@ def start(context) -> list:
 
 
 def generate_launch_description() -> LaunchDescription:
-    flags = dict(use_moveit='false', arm_lab='false', use_control='true', use_sensors='true',
-                 gui='false', use_rviz='false',
+    flags = dict(calibration='false', use_moveit='false', arm_lab='false', use_control='true',
+                 use_sensors='true', gui='false', use_rviz='false',
                  paused='false', headless_rendering='true')
     return LaunchDescription([
         DeclareLaunchArgument('pick_layout', default_value='off', choices=['off', 'cube', 'empty']),

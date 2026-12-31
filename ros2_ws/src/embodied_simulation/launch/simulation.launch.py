@@ -32,6 +32,34 @@ def on_exit(event, context):
     return [Shutdown(reason=f'{event.process_name} closed')]
 
 
+def calibration_layout(scene):
+    """只改启动前的副本。18 个靶面的中心由最终 SDF 的碰撞盒独立读回。"""
+    for name in ('tray', 'cube', 'cylinder'):
+        scene.remove(scene.find(f"model[@name='{name}']"))
+    board = ET.SubElement(scene, 'model', name='calibration_board')
+    ET.SubElement(board, 'static').text = 'true'
+    link = ET.SubElement(board, 'link', name='board')
+
+    def box(name, xyz, size, color):
+        for tag in ('collision', 'visual'):
+            shape = ET.SubElement(link, tag, name=name)
+            ET.SubElement(shape, 'pose').text = ' '.join(map(str, xyz)) + ' 0 0 0'
+            geom = ET.SubElement(ET.SubElement(shape, 'geometry'), 'box')
+            ET.SubElement(geom, 'size').text = ' '.join(map(str, size))
+        material = ET.SubElement(shape, 'material')
+        for key in ('ambient', 'diffuse'):
+            ET.SubElement(material, key).text = color + ' 1'
+
+    # 每行按图像从左到右编号。高位靶取朝向机器人的前表面，其他靶取顶面。
+    for row, x, pitch in [('N', .445, .055), ('M', .56, .08), ('F', .72, .11)]:
+        for col in range(5):
+            box(row + str(col), (x, (2-col)*pitch, .325), (.026, .026, .010), '1 0 1')
+    for col in range(3):
+        y = (1-col)*.20
+        box('post'+str(col), (.855, y, .3445), (.03, .022, .049), '.05 .05 .05')
+        box('H'+str(col), (.855, y, .385), (.03, .032, .032), '0 1 1')
+
+
 def pick_layout(scene, config, empty):
     """在创建世界前重排原有模型。空抓仅省去物理方块，控制端使用同一名义输入。"""
     def model(name):
@@ -96,6 +124,11 @@ def start(context):
     extra = []
     options = []
     pick = arg('pick_layout')
+    if arg('calibration') == 'true':
+        if (world != 'manipulation_lab' or not controlled or not sensors
+                or arg('arm_lab') != 'true' or pick != 'off' or arg('resolution') != '640x480'):
+            raise ValueError('标定靶需要独立腕部相机实验室及 640x480 原图')
+        calibration_layout(scene)
     if pick != 'off':
         if world != 'manipulation_lab' or not controlled or arg('arm_lab') != 'true':
             raise ValueError('pick_layout 需要受控实验室')
@@ -183,9 +216,9 @@ def start(context):
 
 
 def generate_launch_description() -> LaunchDescription:
-    flags = {'arm_lab': 'false', 'use_sensors': 'false', 'headless_rendering': 'true',
-             'use_control': 'false', 'gui': 'true', 'paused': 'false', 'use_rviz': 'false',
-             'bridge_joint_states': 'true'}
+    flags = {'calibration': 'false', 'arm_lab': 'false', 'use_sensors': 'false',
+             'headless_rendering': 'true', 'use_control': 'false', 'gui': 'true', 'paused': 'false',
+             'use_rviz': 'false', 'bridge_joint_states': 'true'}
     return LaunchDescription([
         DeclareLaunchArgument('resolution', default_value='640x480',
                               choices=['640x480', '320x240']),
