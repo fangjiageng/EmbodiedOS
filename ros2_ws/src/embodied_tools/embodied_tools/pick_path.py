@@ -11,7 +11,7 @@ from scipy.spatial.transform import Rotation
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 import yaml
 
-from .kinematics import BASE, TCP, Model, errors, matrix
+from .kinematics import BASE, TCP, Model, errors, grasp_offset, matrix
 from .payload import LINK, Payload
 from .planned_path import Geometry, Path
 from .scene_geometry import FRAME, index, shapes
@@ -57,7 +57,7 @@ class Recipe:
         self.source = matrix(self.start, Rotation.identity())
         self.destination = matrix(self.goal, Rotation.identity())
         self.bin = matrix(self.tray, Rotation.identity())
-        self.oc = matrix([0., 0., self.pad_offset], Rotation.from_euler('ZY', [self.yaw, math.pi/2]))
+        self.oc = grasp_offset(self.yaw, self.pad_offset)
         if (self.frame_id != FRAME or abs(self.start[2]-self.surface-a) > 1.e-7
                 or abs(self.goal[2]-self.tray[2]-self.floor_thickness-a) > 1.e-7
                 or not self.cube_size+.004 <= self.open <= .08

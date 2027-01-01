@@ -117,6 +117,7 @@ class ArmTransforms:
 class Reader:
     def __init__(self, node: Node):
         self.node = node
+        self.replay = False
         self.pairs = Pairs()
         self.transforms = ArmTransforms()
         # /tf_static 使用持久订阅，静态边不以接收年龄过期。下方另查发布端。
@@ -156,6 +157,7 @@ class Reader:
 
         static = publishers('/tf_static')
         replay = static == ['rosbag2_player']
+        self.replay = replay
         authority = 'rosbag2_player' if replay else 'robot_state_publisher'
         images = ['rosbag2_player' if replay else 'sensor_bridge']
         allowed = [[authority]]

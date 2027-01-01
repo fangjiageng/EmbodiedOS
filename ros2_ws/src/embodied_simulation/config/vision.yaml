@@ -1,0 +1,41 @@
+# 仅供夹具和评测。每项为类型、世界 x/y (m)、可选 yaw (deg)。首项为待测对象。
+version: front-v1
+frames: 5
+iou: 0.5
+max_error_mm: 3
+decision: first_complete_after_settle
+settle_s: 1.0
+frame_timeout_s: 12
+positive_controls: [mixed]
+# 完整可分的方块检测。其余遮挡、粘连、截断和旋转按任务拒绝统计。
+detection_controls: [empty, blue, bar, patch, mixed, pair, outside, gone]
+development:
+  dev: [[cube, 0.58, 0.025], [patch, 0.66, -0.09]]
+  dev_edge: [[cube, 0.51, -0.086], [blue, 0.64, 0.04]]
+  dev_far: [[gloss, 0.73, 0.13], [bar, 0.60, -0.05]]
+  dev_dark: [[dark, 0.65, -0.106], [screen, 0.545, 0.025]]
+positions:
+  P01: [[cube, 0.61, 0]]
+  P02: [[cube, 0.533, 0.096]]
+  P03: [[cube, 0.533, -0.096]]
+  P04: [[cube, 0.525, 0]]
+  P05: [[cube, 0.612, 0.127]]
+  P06: [[cube, 0.612, -0.127]]
+  P07: [[cube, 0.71, 0.128]]
+  P08: [[cube, 0.71, -0.128]]
+  P09: [[cube, 0.733, 0]]
+  P10: [[cube, 0.675, -0.063]]
+controls:
+  empty: []
+  blue: [[blue, 0.56, -0.071]]
+  patch: [[patch, 0.602, 0.054]]
+  bar: [[bar, 0.649, -0.02]]
+  mixed: [[cube, 0.594, 0.032], [patch, 0.56, -0.087], [blue, 0.695, -0.011]]
+  pair: [[cube, 0.581, 0.064], [cube, 0.638, -0.081]]
+  touching: [[cube, 0.608, -0.030], [cube, 0.608, 0.030]]
+  partial: [[cube, 0.65, 0], [screen, 0.552, 0.038]]
+  severe: [[cube, 0.65, 0], [screen, 0.552, 0.006]]
+  rotated: [[cube, 0.60, 0.012, 25]]
+  outside: [[cube, 0.806, -0.047]]
+  clipped: [[cube, 0.54, 0.15]]
+  gone: [[cube, 0.55, -0.38]]

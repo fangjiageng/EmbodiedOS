@@ -4,7 +4,19 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.2 · Task 13**。[腕部 RGB-D 相机几何](docs/camera_geometry.md)将同帧像素与深度转换为 `arm_base_link` 下的可见表面点。Gazebo 18 个靶面中心全部通过验证，三维 RMSE 0.605 mm。仅核验仿真标称外参，未独立求解手眼参数。
+当前为 **V0.2 · Task 14**。[红色方块感知](docs/object_perception.md)从腕部 RGB-D 自动估计物体中心，并给出抓取与预抓取 TCP。独立前桌仿真 10/10 位置通过几何检查，中心三维 RMSE 0.589 mm。未检查机械臂可达性，无运动执行。
+
+构建后，在仓库根目录对同色贴片、蓝块和红色方块的真实冻结帧运行以下命令。终端输出 JSON，图像写入 `data/runs/task14/demo/<frame_key>/overlay.png`。更换为 `pair` 文件夹可复现双目标拒绝。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+ros2 run embodied_perception objects inspect data/examples/task14/mixed/*.npz --out data/runs/task14/demo
+```
+
+### Task 13 相机几何
+
+[腕部 RGB-D 相机几何](docs/camera_geometry.md)将同帧像素与深度转换为 `arm_base_link` 下的可见表面点。Gazebo 18 个靶面中心全部通过验证，三维 RMSE 0.605 mm。仅核验仿真标称外参，未独立求解手眼参数。
 
 构建后可直接查询仓库附带的真实冻结帧，不必启动 Gazebo。第三行中的坐标是原始图像列和行。附图、RViz、现场取帧和回放命令见[实验指南](docs/camera_geometry.md)。
 
@@ -41,7 +53,7 @@ ros2_ws/src/
   embodied_simulation/   Gazebo 世界、实体生成、接触采样与传感器桥接
   embodied_core/        C++17 状态快照、关节校验、心跳和 TF 查询
   embodied_tools/       监控、受管执行、抓放阶段、客户端、TF 与运动学
-  embodied_perception/  腕部 RGB-D 同步、冻结点选、基座三维定位与 RViz 标记
+  embodied_perception/  腕部 RGB-D 同步、表面点查询、方块定位与抓取候选
   embodied_interfaces/  RobotState、GetRobotStatus、ManageScene、MoveToPreset、SetGripperWidth、PlanArm、ExecutePlan
 .github/workflows/      GitHub Actions
 ```

@@ -20,6 +20,11 @@ def matrix(xyz, rotation: Rotation) -> np.ndarray:
     return result
 
 
+def grasp_offset(yaw: float, pad_offset: float) -> np.ndarray:
+    """物体中心到俯抓 TCP 的设计变换 T_O_G，角度 rad，沿物体上方向偏移 m。"""
+    return matrix([0., 0., pad_offset], Rotation.from_euler('ZY', [yaw, math.pi / 2]))
+
+
 def origin(element: ET.Element) -> np.ndarray:
     tag = element.find('origin')
     if tag is None:

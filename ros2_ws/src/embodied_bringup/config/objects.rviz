@@ -1,0 +1,42 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Enabled: true
+  Global Options:
+    Background Color: 25; 36; 50
+    Fixed Frame: arm_base_link
+    Frame Rate: 20
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Base XY (100 mm)
+      Reference Frame: arm_base_link
+      Cell Size: 0.1
+      Plane Cell Count: 24
+      Color: 111; 137; 158
+      Alpha: 0.35
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Red cube geometry
+      Topic:
+        Value: /camera/red_cube
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        Depth: 1
+      Enabled: true
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Target Frame: arm_base_link
+      Distance: 0.41
+      Focal Point: {X: 0.67, Y: 0, Z: 0.215}
+      Pitch: 0.50
+      Yaw: 2.62
+      Near Clip Distance: 0.01
+Window Geometry:
+  Width: 1100
+  Height: 800

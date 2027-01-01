@@ -6,5 +6,8 @@ setup(
     data_files=[('share/ament_index/resource_index/packages', ['resource/' + name]),
                 ('share/' + name, ['package.xml'])],
     install_requires=['setuptools'], tests_require=['pytest'],
-    entry_points={'console_scripts': ['camera = embodied_perception.camera:main']},
+    entry_points={'console_scripts': [
+        'camera = embodied_perception.camera:main',
+        'objects = embodied_perception.objects:main',
+    ]},
 )

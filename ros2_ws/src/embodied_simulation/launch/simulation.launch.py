@@ -124,11 +124,20 @@ def start(context):
     extra = []
     options = []
     pick = arg('pick_layout')
-    if arg('calibration') == 'true':
+    vision = arg('vision_lab') == 'true'
+    if vision and arg('calibration') == 'true':
+        raise ValueError('视觉实验和标定布局互斥')
+    if vision or arg('calibration') == 'true':
         if (world != 'manipulation_lab' or not controlled or not sensors
                 or arg('arm_lab') != 'true' or pick != 'off' or arg('resolution') != '640x480'):
-            raise ValueError('标定靶需要独立腕部相机实验室及 640x480 原图')
-        calibration_layout(scene)
+            raise ValueError('相机实验需要独立腕部相机实验室及 640x480 原图')
+        if vision:
+            # 观察姿态就绪前保持空桌。专用模型名用于夹具核对隔离世界。
+            for name in ('cube', 'cylinder'):
+                scene.remove(scene.find(f"model[@name='{name}']"))
+            scene.find("model[@name='workbench']").set('name', 'vision_workbench')
+        else:
+            calibration_layout(scene)
     if pick != 'off':
         if world != 'manipulation_lab' or not controlled or arg('arm_lab') != 'true':
             raise ValueError('pick_layout 需要受控实验室')
@@ -216,7 +225,8 @@ def start(context):
 
 
 def generate_launch_description() -> LaunchDescription:
-    flags = {'calibration': 'false', 'arm_lab': 'false', 'use_sensors': 'false',
+    flags = {'vision_lab': 'false', 'calibration': 'false', 'arm_lab': 'false',
+             'use_sensors': 'false',
              'headless_rendering': 'true', 'use_control': 'false', 'gui': 'true', 'paused': 'false',
              'use_rviz': 'false', 'bridge_joint_states': 'true'}
     return LaunchDescription([
