@@ -10,6 +10,7 @@
   <exec_depend>embodied_simulation</exec_depend>
   <exec_depend>embodied_control</exec_depend>
   <exec_depend>embodied_description</exec_depend>
+  <exec_depend>embodied_perception</exec_depend>
   <exec_depend>embodied_tools</exec_depend>
   <exec_depend>embodied_interfaces</exec_depend>
   <exec_depend>embodied_moveit_config</exec_depend>

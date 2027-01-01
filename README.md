@@ -4,7 +4,19 @@ A Full-Stack Embodied Intelligence Development Platform for General-Purpose Mobi
 
 面向通用移动操作机器人的全栈具身智能开发平台。长期目标是打通建模、仿真、真实硬件、感知、导航、操作与智能决策，并用可重复的测试验证每一层。
 
-当前为 **V0.2 · Task 14**。[红色方块感知](docs/object_perception.md)从腕部 RGB-D 自动估计物体中心，并给出抓取与预抓取 TCP。独立前桌仿真 10/10 位置通过几何检查，中心三维 RMSE 0.589 mm。未检查机械臂可达性，无运动执行。
+当前为 **V0.2 · Task 15**。[视觉抓放](docs/visual_pick_and_place.md)通过 `/robot/pick_and_place` 接收目标类别与放置区。侧桌 Gazebo 仿真中，同一请求从三个起点完成抓取、试抬、搬运、撤离和视觉复查，独立物理评测 3/3 通过。范围限于固定侧视 RGB-D、单个轴对齐的 60 mm 红色方块和已知空托盘。
+
+[构建](docs/development.md)后，从仓库根目录执行一次隔离仿真。默认使用空闲域 222。`--execute` 会显式启用并发送运动请求，去掉该选项仅布置并核对初始场景。不要与其他同域实例并行。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+OPENBLAS_NUM_THREADS=1 /usr/bin/python3 scripts/visual_bench.py middle --execute
+```
+
+### Task 14 红色方块感知
+
+[红色方块感知](docs/object_perception.md)从腕部 RGB-D 自动估计物体中心，并给出抓取与预抓取 TCP。独立前桌仿真 10/10 位置通过几何检查，中心三维 RMSE 0.589 mm。未检查机械臂可达性，无运动执行。
 
 构建后，在仓库根目录对同色贴片、蓝块和红色方块的真实冻结帧运行以下命令。终端输出 JSON，图像写入 `data/runs/task14/demo/<frame_key>/overlay.png`。更换为 `pair` 文件夹可复现双目标拒绝。
 

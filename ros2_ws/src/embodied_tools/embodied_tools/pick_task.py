@@ -69,7 +69,7 @@ def evidence(bits: int, width: float, cfg: Recipe) -> str:
         return 'SENSOR_MISSING'
     if bits & 8:
         return 'UNEXPECTED_CONTACT'
-    if bits & 3 == 3 and abs(width-cfg.cube_size) <= .0005:
+    if bits & 35 == 3 and abs(width-cfg.cube_size) <= .0005:
         return 'BOTH'
     if bits & 3:
         return 'ASYMMETRIC_OR_WIDTH'
@@ -79,7 +79,7 @@ def evidence(bits: int, width: float, cfg: Recipe) -> str:
 class Pick:
     def __init__(self, manager, config: str):
         self.lab, self.p, self.api = manager, manager.planner, manager.api
-        self.cfg = Recipe.load(Path(config))
+        self.cfg = self.load(Path(config))
         self.world_file = Path(config).parent.parent/'worlds/manipulation_lab.sdf'
         self.node = Node()
         self.samples = deque(maxlen=200)
@@ -95,6 +95,9 @@ class Pick:
         self.waiter = None
         self.out = {}
         self.status = 'IDLE'
+
+    def load(self, config: Path) -> Recipe:
+        return Recipe.load(config)
 
     def close(self) -> None:
         self.node.unsubscribe(TOPIC)
@@ -123,7 +126,7 @@ class Pick:
                 if self.running:
                     self.api.revoke('CONTACT_GAP')
             self.last, self.bits, self.received = stamp, bits, received
-            self.both = (self.both or stamp) if bits & 3 == 3 else 0.
+            self.both = (self.both or stamp) if bits & 35 == 3 else 0.
             self.free = (self.free or stamp) if not bits & 3 else 0.
             self.support = (self.support or stamp) if bits & 4 else 0.
             if self.running:
@@ -291,6 +294,13 @@ class Pick:
         self.api.task = task
         self.out['commands'].append(record)
         result = await task.done
+        if task.cancel is not None:
+            record['cancel_ack'] = None
+            if task.cancel.done() and not task.cancel.exception():
+                record['cancel_ack'] = any(g.goal_id == task.child.goal_id
+                                           for g in task.cancel.result().goals_canceling)
+        record.update(dispatched=bool(task.sent_at), stop_wall=task.stop_at,
+                      terminal=task.terminal, stopped_wall=time.monotonic())
         record.update(code=result.code, stop_confirmed=result.stop_confirmed, end=self.now,
                       result=json.loads(result.message) if isinstance(task, PlanTask) else result.message)
         if not result.success or not result.stop_confirmed:
@@ -316,17 +326,27 @@ class Pick:
         j = self.api.inputs.obs.joints
         v = [j.velocity[j.name.index(k)] for k in ARM]
         epoch, revision = p.epoch, self.lab.revision
-        job = self.lab.worker.submit(segment, p.xml, scene, q, name, self.targets, self.cfg.yaw, v)
+        job = self.lab.worker.submit(segment, p.xml, scene, q, name, self.targets,
+                                     self.cfg.yaw, v, self.cfg.transfer_speed)
         path, goal, detail = await self.lab.wait(job)
         detail.update(session=self.session, revision=revision, epoch=epoch,
                       width_m=sum(self.api.inputs.fingers))
         plan = Preview(uuid.uuid4().hex, time.monotonic()+p.ttl, q, base, goal, path,
                        scene, deepcopy(path.message), detail)
         p.verify(plan)
+        await self.before_arm(name, plan)
+        self.check()
+        p.verify(plan)
         p.display.publish(DisplayTrajectory(model_id='embodied_bot', trajectory_start=robot_state(q),
                           trajectory=[RobotTrajectory(joint_trajectory=path.message)]))
-        await self.execute(PlanTask(self.api, plan), dict(stage=self.stage, start=self.now,
+        await self.execute(self.arm_task(plan), dict(stage=self.stage, start=self.now,
                            id=plan.uid, **detail))
+
+    def arm_task(self, plan):
+        return PlanTask(self.api, plan)
+
+    async def before_arm(self, name, plan):
+        """视觉模式在预抓和接近前重新观测。已知坐标模式不读取视觉。"""
 
     def sustained(self, since: float) -> bool:
         return since > 0 and self.last-since >= self.cfg.contact_window

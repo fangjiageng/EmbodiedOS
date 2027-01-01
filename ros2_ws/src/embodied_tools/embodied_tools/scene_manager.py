@@ -49,8 +49,12 @@ class Manager:
         self.pick = None
         pick_config = parameter(self.api, 'pick_config', '')
         if pick_config:
-            from .pick_task import Pick
-            self.pick = Pick(self, pick_config)
+            if pick_config.endswith('/visual_pick.yaml'):
+                from .visual_task import VisualPick
+                self.pick = VisualPick(self, pick_config)
+            else:
+                from .pick_task import Pick
+                self.pick = Pick(self, pick_config)
         self.world = World(bool(self.pick))
         self.worker = ProcessPoolExecutor(max_workers=1, initializer=isolate_worker,
                                           mp_context=multiprocessing.get_context("spawn"))
@@ -62,7 +66,7 @@ class Manager:
         self.last = 0.
         self.names = set()
         self.owner = None
-        self.warmup = self.discovery = None
+        self.warmup = self.discovery = self.waiting = None
 
     def close(self):
         if self.pick:
@@ -107,6 +111,8 @@ class Manager:
             raise ValueError('SCENE_CHANGED '+str(changes))
 
     def tick(self, wall: float):
+        if self.waiting is not None and self.planner.cause and not self.waiting.done():
+            self.waiting.set_exception(ValueError(self.planner.cause))
         if self.discovery is not None and not self.discovery.done():
             self.discovery.set_result(None)
         if self.pick:
@@ -135,16 +141,22 @@ class Manager:
             self.api.revoke(reason)
 
     async def wait(self, job):
-        future = Future(executor=self.api.executor)
+        # 工作进程只算副本。通过单线程执行器交付，取消后迟到结果没有写权限。
+        executor = self.api.executor
+        future = self.waiting = Future(executor=executor)
 
-        def finish(job):
-            if job.exception():
-                future.set_exception(job.exception())
-            else:
-                future.set_result(job.result())
+        def finish(done):
+            if not future.done():
+                if done.exception():
+                    future.set_exception(done.exception())
+                else:
+                    future.set_result(done.result())
 
-        job.add_done_callback(finish)
-        result = await future
+        job.add_done_callback(lambda done: executor.create_task(finish, done))
+        try:
+            result = await future
+        finally:
+            self.waiting = None
         if self.planner.cause or time.monotonic() >= self.planner.deadline:
             raise ValueError(self.planner.cause or 'SCENE_TIMEOUT')
         return result

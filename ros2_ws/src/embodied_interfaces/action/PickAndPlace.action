@@ -1,0 +1,18 @@
+# 视觉模式只接受类别和目的地，禁止从客户端注入坐标。
+string object_id
+string destination_id
+---
+bool success
+string code
+string failed_stage
+string message
+string grasp_status
+string placement_status
+bool stop_confirmed
+string trace_id
+---
+string stage
+uint32 attempt
+string observation_id
+string plan_id
+string detail

@@ -1,0 +1,22 @@
+# 侧桌只提供静态几何和工具参数。没有方块初始位置。单位 m、rad、s。
+frame_id: base_footprint
+surface: 0.165
+cube_size: 0.060
+tray: [-0.155, -0.345, 0.165]
+interior: [0.220, 0.160]
+floor_thickness: 0.010
+rim_height: 0.050
+goal: [-0.155, -0.325, 0.205]
+yaw: -1.5707963267948966
+pad_offset: 0.014
+open: 0.076
+close: 0.0594
+pre: 0.060
+lift: 0.040
+carry: 0.075
+release_gap: 0.003
+hold: 1.1
+contact_window: 0.18
+max_gap: 0.08
+staging: 0.025
+transfer_speed: 0.050

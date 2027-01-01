@@ -89,6 +89,8 @@ def start(context) -> list:
         raise ValueError('MoveIt 入口仅支持受控空场或实验室')
     managed = 'true' if moveit and arg('world') == 'manipulation_lab' else 'false'
     pick = arg('pick_layout') != 'off'
+    visual = arg('pick_layout') == 'visual'
+    config = 'visual_pick.yaml' if visual else 'pick.yaml'
     if pick and managed != 'true':
         raise ValueError('pick_layout 仅用于受管 manipulation_lab')
     camera_lab = arg('calibration') == 'true' or arg('vision_lab') == 'true'
@@ -112,14 +114,18 @@ def start(context) -> list:
                     include('embodied_tools', 'monitoring', mode=mode, use_sensors=arg('use_sensors')),
                     include('embodied_tools', 'robot_api', mode=mode, arm_lab=lab,
                             use_moveit=arg('use_moveit'), scene_lab=managed,
-                            pick_config=str(share('embodied_simulation')/'config/pick.yaml')
+                            pick_config=str(share('embodied_simulation')/'config'/config)
                             if pick else '')]
         if moveit:
             actions.append(include('embodied_moveit_config', 'move_group', scene_lab=managed))
+    if visual:
+        actions.append(Node(package='embodied_perception', executable='side_observer',
+                            parameters=[{'use_sim_time': True, 'capture_dir': arg('capture_dir')}], output='screen',
+                            on_exit=[Shutdown(reason='side_observer exited')]))
     if sensors:
         actions.append(Node(package='embodied_tools', executable='sensor_monitor',
                             parameters=[{'use_sim_time': True, 'resolution': arg('resolution'),
-                                         'arm_lab': lab == 'true'}],
+                                         'arm_lab': lab == 'true', 'side_camera': visual}],
                             output='screen', on_exit=[Shutdown(reason='sensor_monitor exited')]))
     if arg('use_rviz') == 'true':
         actions.extend(view(controlled, sensors, lab == 'true', moveit))
@@ -132,7 +138,8 @@ def generate_launch_description() -> LaunchDescription:
                  use_sensors='true', gui='false', use_rviz='false',
                  paused='false', headless_rendering='true')
     return LaunchDescription([
-        DeclareLaunchArgument('pick_layout', default_value='off', choices=['off', 'cube', 'empty']),
+        DeclareLaunchArgument('capture_dir', default_value=''),
+        DeclareLaunchArgument('pick_layout', default_value='off', choices=['off', 'cube', 'empty', 'visual']),
         DeclareLaunchArgument('mode', default_value='sim', choices=['sim', 'replay']),
         DeclareLaunchArgument('world', default_value='empty_world',
                               choices=['empty_world', 'indoor_room', 'manipulation_lab']),

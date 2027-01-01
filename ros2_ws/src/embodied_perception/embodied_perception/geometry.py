@@ -13,15 +13,17 @@ OPTICAL = 'wrist_optical_frame'
 CHAIN = [BASE, *[f'arm_link_{i}' for i in range(1, 7)], 'tool0', OPTICAL]
 # 仅开放已做双路边缘和已知平面检验的原生模式，不按尺寸猜测配准关系。
 PROFILE = 'harmonic-wrist-rgbd-640x480-v1'
+SIDE_PROFILE = 'harmonic-side-rgbd-640x480-v1'
+SIDE = 'side_optical_frame'
 SIZE = (640, 480)
 MAX_AGE_NS = 300_000_000
 
 
-def camera_model(info, mode: str = 'raw') -> np.ndarray:
+def camera_model(info, mode: str = 'raw', *, side: bool = False) -> np.ndarray:
     """此传感器原图无畸变且 R=I，原图 K 和校正投影 P 的左块等价。"""
     if info is None:
         raise ValueError('MISSING_INTRINSICS')
-    reason, _ = inspect('info', info, SIZE, wrist=True)
+    reason, _ = inspect('info', info, SIZE, wrist=True, side=side)
     if reason:
         raise ValueError(reason.upper())
     roi = info.roi
@@ -37,8 +39,8 @@ def camera_model(info, mode: str = 'raw') -> np.ndarray:
     return (k if mode == 'raw' else p[:, :3]).copy()
 
 
-def depth_meters(msg) -> np.ndarray:
-    reason, _ = inspect('depth', msg, SIZE, wrist=True)
+def depth_meters(msg, *, side: bool = False) -> np.ndarray:
+    reason, _ = inspect('depth', msg, SIZE, wrist=True, side=side)
     if reason:
         raise ValueError(reason.upper())
     data = depth_view(msg).astype(np.float32)
@@ -131,7 +133,7 @@ class Frame:
         if len(self.stamps) != 3 or len(set(self.stamps)) != 1 or not (
                 isinstance(self.stamps[0], int) and self.stamps[0] > 0):
             raise ValueError('TIME_MISMATCH')
-        if (self.profile != PROFILE or self.depth.shape != SIZE[::-1]
+        if (self.profile not in (PROFILE, SIDE_PROFILE) or self.depth.shape != SIZE[::-1]
                 or self.rgb.shape != (*SIZE[::-1], 3)):
             raise ValueError('UNREGISTERED')
         if (self.encoding not in ('32FC1', '16UC1') or self.rgb.dtype != np.uint8
@@ -182,8 +184,8 @@ def locate_pixel(frame: Frame, u: float, v: float, target_frame: str = BASE, *,
                  radius: int = 2, now_ns: int | None = None) -> dict:
     """返回可见表面点。省略 now_ns 明确标为历史测量，失败结果不含坐标。"""
     result = dict(ok=False, frame_key=frame.key, stamps_ns=frame.stamps, uv=[u, v],
-                  history=now_ns is None, calibration=frame.calibration, source=OPTICAL,
-                  target=target_frame, chain=CHAIN, K=frame.k.tolist(), unit='m',
+                  history=now_ns is None, calibration=frame.calibration, source=SIDE if frame.profile == SIDE_PROFILE else OPTICAL,
+                  target=target_frame, chain=[BASE, SIDE] if frame.profile == SIDE_PROFILE else CHAIN, K=frame.k.tolist(), unit='m',
                   encoding=frame.encoding, T_B_C=frame.bc.tolist())
     try:
         if target_frame != BASE:

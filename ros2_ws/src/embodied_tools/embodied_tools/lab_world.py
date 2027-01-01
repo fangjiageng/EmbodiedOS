@@ -41,7 +41,9 @@ class World:
         # 控制通路在接收边界丢弃可动物体位姿。评测器另行订阅原始 Pose_V。
         if self.pick:
             for i in reversed(range(len(msg.pose))):
-                if msg.pose[i].name in ('cube', 'cube_body'):
+                # Pose_V 还包含独立的 visual 条目，不能让其泄漏目标或干扰换位屏障。
+                if msg.pose[i].name in ('cube', 'cube_body', 'cube_body_visual',
+                                       'duplicate', 'duplicate_body', 'duplicate_body_visual'):
                     del msg.pose[i]
         self.frames.append((time.monotonic(), msg))
 
@@ -87,8 +89,9 @@ class Commands:
         if pick:
             # 两种夹具共用相同名义输入，不使用运行时方块模型的存在性或变换。
             models.pop('cube', None)
+            models.pop('duplicate', None)
             for m in list(world.findall('model')):
-                if m.get('name') == 'cube':
+                if m.get('name') in ('cube', 'duplicate'):
                     world.remove(m)
         required = FIXED-{'cube'} if pick else FIXED
         if (models.keys()-{BLOCK} != required | {BOT, 'ground'} or

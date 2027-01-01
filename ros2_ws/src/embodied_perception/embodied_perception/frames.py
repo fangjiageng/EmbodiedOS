@@ -15,7 +15,7 @@ from tf2_msgs.msg import TFMessage
 from tf2_ros import Buffer, TransformException
 
 from embodied_tools.sensor_checks import STREAMS, inspect
-from .geometry import (BASE, CHAIN, OPTICAL, MAX_AGE_NS, PROFILE, SIZE, Frame, camera_model,
+from .geometry import (BASE, CHAIN, OPTICAL, SIDE, SIDE_PROFILE, MAX_AGE_NS, PROFILE, SIZE, Frame, camera_model,
                        depth_meters, transform)
 
 
@@ -70,18 +70,20 @@ class Pairs:
                 self.dropped += int(key != stamp)
 
 
-def lookup(buffer: Buffer, stamp: int) -> np.ndarray:
+def lookup(buffer: Buffer, stamp: int, side: bool = False) -> np.ndarray:
     if stamp <= 0:
         raise ValueError('INVALID_STAMP')
     # 不阻塞回调线程，动态 TF 尚未到达时由下一次 spin 再查同一个时间。
     at = Time(nanoseconds=stamp)
-    mount = buffer.lookup_transform('tool0', OPTICAL, at).transform
-    bc = buffer.lookup_transform(BASE, OPTICAL, at).transform
 
     def matrix(msg):
         p, q = msg.translation, msg.rotation
         return transform([p.x, p.y, p.z], [q.x, q.y, q.z, q.w])
 
+    if side:
+        return matrix(buffer.lookup_transform(BASE, SIDE, at).transform)
+    mount = buffer.lookup_transform('tool0', OPTICAL, at).transform
+    bc = buffer.lookup_transform(BASE, OPTICAL, at).transform
     expected = [[0, 0, 1, 0], [-1, 0, 0, 0], [0, -1, 0, .095], [0, 0, 0, 1]]
     if not np.allclose(matrix(mount), expected, atol=1.e-6):
         raise ValueError('UNTRUSTED_MOUNT')
@@ -91,17 +93,18 @@ def lookup(buffer: Buffer, stamp: int) -> np.ndarray:
 class ArmTransforms:
     """只让腕部规定的父子边进入 tf2。不同节点可以共享 /tf，不能争用同一子帧。"""
 
-    def __init__(self):
+    def __init__(self, side: bool = False):
+        self.chain = [BASE, SIDE] if side else CHAIN
         self.buffer = Buffer()
         self.fault = ''
 
     def receive(self, data: TFMessage, static: bool) -> None:
         for edge in data.transforms:
             child = edge.child_frame_id
-            if child not in CHAIN[1:]:
+            if child not in self.chain[1:]:
                 continue
-            if (edge.header.frame_id != CHAIN[CHAIN.index(child) - 1]
-                    or static != (child in ('tool0', OPTICAL))):
+            if (edge.header.frame_id != self.chain[self.chain.index(child) - 1]
+                    or static != (child in ('tool0', OPTICAL, SIDE))):
                 self.fault = 'TF_CONFLICT'
                 continue
             q = edge.transform.rotation
@@ -115,11 +118,12 @@ class ArmTransforms:
 
 
 class Reader:
-    def __init__(self, node: Node):
+    def __init__(self, node: Node, *, side: bool = False):
+        self.side = side
         self.node = node
         self.replay = False
         self.pairs = Pairs()
-        self.transforms = ArmTransforms()
+        self.transforms = ArmTransforms(side)
         # /tf_static 使用持久订阅，静态边不以接收年龄过期。下方另查发布端。
         node.create_subscription(TFMessage, '/tf', self.dynamic, 100)
         node.create_subscription(TFMessage, '/tf_static', self.static, QoSProfile(
@@ -184,7 +188,7 @@ class Reader:
         if self.transforms.fault:
             raise ValueError(self.transforms.fault)
         try:
-            bc = lookup(self.transforms.buffer, stamp)
+            bc = lookup(self.transforms.buffer, stamp, self.side)
         except TransformException:
             self.waiting_since = self.waiting_since or time.monotonic()
             pairs.problem = 'TF_UNAVAILABLE'
@@ -196,15 +200,16 @@ class Reader:
         self.waiting_since = None
         pairs.consume(stamp)
         msg = batch['rgb']
-        problem, _ = inspect('rgb', msg, SIZE, wrist=True)
+        problem, _ = inspect('rgb', msg, SIZE, wrist=True, side=self.side)
         if problem:
             raise ValueError(problem.upper())
         rgb = np.ndarray((msg.height, msg.width, 3), dtype=np.uint8, buffer=msg.data,
                          strides=(msg.step, 3, 1))
         stamps = tuple(Time.from_msg(batch[k].header.stamp).nanoseconds
                        for k in ('rgb', 'depth', 'info'))
-        return Frame(stamps, rgb.copy(), depth_meters(batch['depth']),
-                     camera_model(batch['info']), bc, PROFILE, batch['depth'].encoding,
+        return Frame(stamps, rgb.copy(), depth_meters(batch['depth'], side=self.side),
+                     camera_model(batch['info'], side=self.side), bc,
+                     SIDE_PROFILE if self.side else PROFILE, batch['depth'].encoding,
                      pairs.session)
 
     def capture(self, timeout: float = 12.) -> Frame:

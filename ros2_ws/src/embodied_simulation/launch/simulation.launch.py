@@ -78,8 +78,9 @@ def pick_layout(scene, config, empty):
             size.text = '1.10 0.54 0.05' if top else f'0.06 0.06 {height-.05}'
     pose(model('tray'), config['tray'])
     pose(model('cylinder'), [.35, -.58, height+.075])
-    start = config['start']
-    pose(model('cube'), [*start[:2], start[2]+.005])
+    if not empty:
+        start = config['start']
+        pose(model('cube'), [*start[:2], start[2]+.005])
     # 接触反馈仅描述物体对，任务节点不读取接触点世界坐标。
     for name in ('tray', 'workbench', 'cube'):
         for link in model(name).findall('link'):
@@ -141,7 +142,10 @@ def start(context):
     if pick != 'off':
         if world != 'manipulation_lab' or not controlled or arg('arm_lab') != 'true':
             raise ValueError('pick_layout 需要受控实验室')
-        pick_layout(scene, yaml.safe_load((share/'config/pick.yaml').read_text()), pick == 'empty')
+        if pick == 'visual' and (not sensors or arg('resolution') != '640x480'):
+            raise ValueError('visual 需要 640x480 RGB-D')
+        file = 'visual_pick.yaml' if pick == 'visual' else 'pick.yaml'
+        pick_layout(scene, yaml.safe_load((share/'config'/file).read_text()), pick != 'cube')
         ET.SubElement(scene, "plugin", name="embodied::PickContacts",
                       filename=get_package_prefix("embodied_simulation")+"/lib/libpick_contacts.so")
     if sensors:
@@ -168,6 +172,19 @@ def start(context):
     urdf = xacro.process_file(str(model), mappings=mappings).toxml()
     if pick != 'off':
         robot = ET.fromstring(urdf)
+        if pick == 'visual':
+            # 实验室的唯一 RGB-D 改为基座固定斜视。光心与光学轴共享同一外参。
+            camera = robot.find("gazebo[@reference='tool0'][sensor]")
+            camera.set('reference', 'arm_base_link')
+            xyz = '0.06 -0.8 0.51'
+            camera.find('sensor/pose').text = xyz + ' 0 0.8 1.5707963267948966'
+            camera.find('sensor/gz_frame_id').text = 'side_optical_frame'
+            joint = robot.find("joint[@name='wrist_optical_joint']")
+            joint.set('name', 'side_optical_joint')
+            joint.find('parent').set('link', 'arm_base_link')
+            joint.find('origin').attrib.update(xyz=xyz, rpy='-2.3707963267948966 0 0')
+            joint.find('child').set('link', 'side_optical_frame')
+            robot.find("link[@name='wrist_optical_frame']").set('name', 'side_optical_frame')
         for side in ('left', 'right'):
             link = side + '_finger_link'
             gazebo = ET.SubElement(robot, 'gazebo', reference=link)
@@ -232,7 +249,7 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription([
         DeclareLaunchArgument('resolution', default_value='640x480',
                               choices=['640x480', '320x240']),
-        DeclareLaunchArgument('pick_layout', default_value='off', choices=['off', 'cube', 'empty']),
+        DeclareLaunchArgument('pick_layout', default_value='off', choices=['off', 'cube', 'empty', 'visual']),
         DeclareLaunchArgument('world', default_value=WORLDS[0], choices=WORLDS),
         *(DeclareLaunchArgument(key, default_value=value, choices=['true', 'false'])
           for key, value in flags.items()),

@@ -16,6 +16,7 @@ class PickContacts final : public gz::sim::System, public gz::sim::ISystemPostUp
   gz::transport::Node node_;
   gz::transport::Node::Publisher pub_ = node_.Advertise<gz::msgs::Int32>("/pick/contacts");
   int bits_ = 0;
+  bool interrupted_ = false;
 
 public:
   void PostUpdate(const gz::sim::UpdateInfo &info,
@@ -25,7 +26,7 @@ public:
     namespace c = gz::sim::components;
     // bit 0/1 左右指接触方块，2 托盘底接触方块，3 非预期接触。
     // 每个窗口必须存在两指和底板的采样组件，缺失时单独报告故障。
-    int present = 0;
+    int present = 0, step = 0;
     ecm.Each<c::Name, c::ContactSensorData>(
       [&](const gz::sim::Entity &id, const c::Name *name, const c::ContactSensorData *data) {
         const auto &s = name->Data();
@@ -41,7 +42,7 @@ public:
           if (!n) { bits_ |= 16; continue; }
           const auto &key = n->Data();
           if (bit && key == "cube_body_collision")
-            bits_ |= bit;
+            step |= bit;
           else if ((bit && key.find("finger_link_collision") == std::string::npos) ||
                    (s != "floor_collision" && s != "cube_body_collision" &&
                     key.find("cube_body_collision") != std::string::npos && s != "top_collision") ||
@@ -50,6 +51,10 @@ public:
         }
         return true;
       });
+    // 窗口内的并集不能证明连续夹持。哪怕只有一个物理步缺一侧，
+    // 也要标记 bit 5，让上层中断持续窗口。零接触仍保持原来的 0。
+    interrupted_ |= (step & 3) != 3;
+    bits_ |= step;
     if (present != 7) bits_ |= 16;
     if (info.iterations % 10) return;
     gz::msgs::Int32 msg;
@@ -57,9 +62,11 @@ public:
     auto *stamp = msg.mutable_header()->mutable_stamp();
     stamp->set_sec(ns / 1000000000);
     stamp->set_nsec(ns % 1000000000);
+    if (interrupted_ && (bits_ & 3) == 3) bits_ |= 32;
     msg.set_data(bits_);
     pub_.Publish(msg);
     bits_ = 0;
+    interrupted_ = false;
   }
 };
 }

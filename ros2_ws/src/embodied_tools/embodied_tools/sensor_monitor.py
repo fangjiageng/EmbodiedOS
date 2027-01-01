@@ -41,6 +41,7 @@ class Monitor(Node):
         resolution = parameter(self, 'resolution', '640x480')
         if resolution not in ('640x480', '320x240'):
             raise ValueError('unsupported resolution')
+        self.side = parameter(self, 'side_camera', False)
         self.wrist = parameter(self, 'arm_lab', False)
         self.size = tuple(map(int, resolution.split('x')))
         self.timeout = parameter(self, 'timeout_s', 1.0)
@@ -76,9 +77,9 @@ class Monitor(Node):
         if stamp <= 0 or stamp > now + .1 or now - stamp > self.timeout:
             reason, fields = 'invalid_stamp', {}
         else:
-            reason, fields = inspect(key, msg, self.size, wrist=self.wrist)
+            reason, fields = inspect(key, msg, self.size, wrist=self.wrist, side=self.side)
             # 腕部镜头的安装边止于法兰。动态链由 arm_state 等待同戳 TF，不回退 latest。
-            root = 'tool0' if self.wrist and key in ('rgb', 'depth', 'info') else 'base_footprint'
+            root = 'tool0' if self.wrist and not self.side and key in ('rgb', 'depth', 'info') else 'base_footprint'
             if not reason and not self.buffer.can_transform(
                     root, msg.header.frame_id, Time.from_msg(msg.header.stamp)):
                 reason = 'missing_tf'

@@ -18,6 +18,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "action/SetGripperWidth.action"
   "action/PlanArm.action"
   "action/ExecutePlan.action"
+  "action/PickAndPlace.action"
   DEPENDENCIES geometry_msgs action_msgs builtin_interfaces std_msgs sensor_msgs nav_msgs)
 ament_export_dependencies(rosidl_default_runtime)
 ament_package()

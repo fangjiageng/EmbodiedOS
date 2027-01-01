@@ -34,6 +34,7 @@ class Settings:
     min_table_points: int = 100
     max_conflict: float = .02
     observe_xyz: tuple = (.34909249, 0., .37917283)
+    observe_yaw: float = 0.
     observe_pitch: float = .61
     observe_tolerance: float = .002
     support_band: float = .002
@@ -103,6 +104,10 @@ def grasp(obj: np.ndarray, cfg: Settings = CFG) -> dict:
     # 前桌在 B 系 x=[.44,.98]。托盘旋转后最靠近中心的一侧 y>0.20。
     clearance = min(min(x - .44, .98 - x) - extent[0], .55 - abs(y) - extent[1],
                     .20 - y - extent[1])
+    if cfg.observe_yaw:
+        # 侧桌的 B 系边界，含右侧托盘最靠近源区的外壁 x=0.025。
+        clearance = min(x - .025 - extent[0], .61 - x - extent[0],
+                        -.245 - y - extent[1], y + .785 - extent[1])
     engagement = obj[2, 3] + cfg.side / 2 - cfg.table_z - tip
     check = dict(projected_width=width, margin=margin, budget=budget, tip=tip,
                  overlap=engagement, pad_cover=cfg.side / 2 - .013, fixed_clearance=clearance)
@@ -233,7 +238,7 @@ def detect(frame: Frame, cfg: Settings = CFG) -> tuple[dict, dict]:
                   unchecked=['IK', 'path', 'collisions', 'live_tracking', 'permission'])
     # 只对已验证的固定停车观察位给候选，不能将另一视角的精度直接套用。
     mount = np.array([[0., 0., 1.], [-1., 0., 0.], [0., -1., 0.]])
-    expected = Rotation.from_euler('y', cfg.observe_pitch).as_matrix() @ mount
+    expected = Rotation.from_euler('ZY', [cfg.observe_yaw, cfg.observe_pitch]).as_matrix() @ mount
     if (np.linalg.norm(frame.bc[:3, 3] - cfg.observe_xyz) > cfg.observe_tolerance
             or np.linalg.norm(frame.bc[:3, :3] - expected) > cfg.observe_tolerance):
         result['status'] = 'UNVERIFIED_VIEW'

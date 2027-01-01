@@ -34,7 +34,7 @@ class Recipe:
     frame_id: str
     surface: float
     cube_size: float
-    start: list
+    start: list | None
     tray: list
     interior: list
     floor_thickness: float
@@ -51,14 +51,19 @@ class Recipe:
     hold: float
     contact_window: float
     max_gap: float
+    staging: float = 0.
+    transfer_speed: float = .085
 
     def __post_init__(self):
         a = self.cube_size/2
-        self.source = matrix(self.start, Rotation.identity())
+        self.source = None if self.start is None else matrix(self.start, Rotation.identity())
         self.destination = matrix(self.goal, Rotation.identity())
         self.bin = matrix(self.tray, Rotation.identity())
         self.oc = grasp_offset(self.yaw, self.pad_offset)
-        if (self.frame_id != FRAME or abs(self.start[2]-self.surface-a) > 1.e-7
+        limit = .002 if self.staging else 1.e-7
+        if (self.frame_id != FRAME or not 0 <= self.staging <= .025
+                or not .035 <= self.transfer_speed <= .085
+                or (self.start is not None and abs(self.start[2]-self.surface-a) > limit)
                 or abs(self.goal[2]-self.tray[2]-self.floor_thickness-a) > 1.e-7
                 or not self.cube_size+.004 <= self.open <= .08
                 or not self.cube_size-.0008 <= self.close < self.cube_size
@@ -74,13 +79,16 @@ class Recipe:
 
     @classmethod
     def load(cls, path) -> "Recipe":
-        return cls(**yaml.safe_load(path.read_text()))
+        recipe = cls(**yaml.safe_load(path.read_text()))
+        if recipe.start is None or abs(recipe.start[2]-recipe.surface-recipe.cube_size/2) > 1.e-7:
+            raise ValueError('BAD_PICK_GEOMETRY')
+        return recipe
 
-    def verify_static(self, objects: dict) -> None:
+    def verify_static(self, objects: dict, *, cube: bool = True) -> None:
         top = shapes(objects['workbench'])[0]
         tray = shapes(objects['tray'])
         if (abs(top[2][2, 3]+top[1][2]/2-self.surface) > .0001 or len(tray) != 5
-                or shapes(objects['cube'])[0][1] != [self.cube_size]*3):
+                or (cube and shapes(objects['cube'])[0][1] != [self.cube_size]*3)):
             raise ValueError('LAYOUT_MISMATCH')
         x, y = self.interior
         t = self.floor_thickness
@@ -97,9 +105,12 @@ class Recipe:
 
     def targets(self, hold=None) -> dict:
         # hold 是闭合时 TCP 到物体的估计，来源仅为机器人 FK 与已知方块初值。
+        if self.source is None:
+            raise ValueError('MISSING_OBSERVATION')
         pick = self.source @ self.oc
         place = self.destination @ (self.oc if hold is None else np.linalg.inv(hold))
-        return dict(pre=shifted(pick, self.pre), pick=pick, lift=shifted(pick, self.lift),
+        return dict(entry=shifted(pick, self.pre+self.staging),
+                    pre=shifted(pick, self.pre), pick=pick, lift=shifted(pick, self.lift),
                     up=shifted(pick, self.carry), across=shifted(place, self.carry-self.floor_thickness),
                     place=shifted(place, self.release_gap), away=shifted(place, self.pre))
 
@@ -130,12 +141,12 @@ def tcp(model: Model, q: dict) -> np.ndarray:
 
 
 def motion(geometry: Geometry, q: dict, name: str, target, yaw: float,
-           velocity=None) -> tuple:
+           velocity=None, transfer_speed=.085) -> tuple:
     model = geometry.model
     initial = np.array([q[k] for k in ARM])
     final = np.zeros(6) if name == 'home' else down(model, target[:3, 3], yaw)
     geometry.check(final)
-    if name in ('pre', 'home'):
+    if name in ('entry', 'pre', 'home'):
         raw = JointTrajectory(joint_names=list(ARM), points=[
             JointTrajectoryPoint(positions=v.tolist()) for v in (initial, final)])
         path = geometry.retime(raw, q, final)
@@ -144,6 +155,8 @@ def motion(geometry: Geometry, q: dict, name: str, target, yaw: float,
     p0 = tcp(model, q)[:3, 3]
     delta = target[:3, 3]-p0
     speed = .032 if name in ('lift', 'place', 'pick') else .085
+    if name == 'across':
+        speed = transfer_speed
     duration = max(1.4, 1.875*np.linalg.norm(delta)/speed,
                    max(2.1*abs(final-initial)/geometry.speed),
                    math.sqrt(max(8*abs(final-initial)/geometry.acc)))
@@ -190,9 +203,11 @@ def sweep(copy: Copy, q: dict, width: float) -> None:
         raise ValueError('FINGER_SWEEP '+str(result))
 
 
-def segment(xml, scene, q, name, targets, yaw, velocity):
+def segment(xml, scene, q, name, targets, yaw, velocity, transfer_speed=.085):
     geometry = Geometry(Model(xml))
-    path, goal, report = motion(geometry, q, name, targets.get(name), yaw, velocity)
+    # 侧桌视觉模式先到更高的无挡视位置，再竖直进入原预抓点。
+    key = 'pre' if name == 'align' else name
+    path, goal, report = motion(geometry, q, name, targets.get(key), yaw, velocity, transfer_speed)
     height, checked = review(xml, scene, path, q, velocity, STEP_S)
     if 'index' in checked:
         raise ValueError(f'{name} PATH_COLLISION {checked}')
@@ -210,7 +225,8 @@ def preview(xml, scene, q, cfg):
     payload.recover(index(scene.world.collision_objects)['cube'])
     reports = []
     targets = cfg.targets()
-    for name in ('open', 'pre', 'pick', 'close', 'lift', 'up', 'across', 'place',
+    approach = ('entry', 'align') if cfg.staging else ('pre',)
+    for name in ('open', *approach, 'pick', 'close', 'lift', 'up', 'across', 'place',
                  'release', 'away', 'home'):
         if name in ('open', 'close', 'release'):
             if name == 'close':
@@ -224,7 +240,8 @@ def preview(xml, scene, q, cfg):
             if name == 'release':
                 payload.change('release', pl)
             continue
-        path, _, report = segment(xml, copy.read(), q, name, targets, cfg.yaw, [0.]*6)
+        path, _, report = segment(xml, copy.read(), q, name, targets, cfg.yaw, [0.]*6,
+                                   cfg.transfer_speed)
         q.update(zip(ARM, path.message.points[-1].positions))
         reports.append(report)
     return reports
